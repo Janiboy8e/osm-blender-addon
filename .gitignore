@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+# gebautes Installationspaket
+/osm_area_import.zip
