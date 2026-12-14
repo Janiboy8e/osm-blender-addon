@@ -1,4 +1,4 @@
-﻿"""HTML/Karte fuer das Einzeichnen des Import-Bereichs (Leaflet)."""
+﻿"""HTML map for drawing the import area (Leaflet)."""
 
 from __future__ import annotations
 
@@ -9,17 +9,17 @@ def build_page(lat, lon, zoom):
     lat = float(lat)
     lon = float(lon)
     zoom = int(zoom)
-    # Werte sicher in JS einsetzen
+    # Insert values safely into JS
     lat_js = json.dumps(round(lat, 6))
     lon_js = json.dumps(round(lon, 6))
     zoom_js = json.dumps(zoom)
 
     template = r"""<!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OSM-Bereich für Blender</title>
+<title>OSM Area for Blender</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <style>
   :root {
@@ -137,48 +137,48 @@ def build_page(lat, lon, zoom):
 <div id="map"></div>
 
 <div id="ui">
-  <div class="title">OSM-Bereich</div>
-  <div class="sub">Fläche einzeichnen und als detaillierte 3D-Szene nach Blender schicken.</div>
+  <div class="title">OSM Area</div>
+  <div class="sub">Draw an area and send it to Blender as a detailed 3D scene.</div>
 
   <div class="search">
-    <input id="search" type="search" placeholder="Ort oder Adresse suchen …" autocomplete="off">
-    <button id="btn-search" title="Suchen">Suchen</button>
-    <button id="btn-loc" title="Eigenen Standort verwenden">📍</button>
+    <input id="search" type="search" placeholder="Search for a place or address …" autocomplete="off">
+    <button id="btn-search" title="Search">Search</button>
+    <button id="btn-loc" title="Use my location">📍</button>
   </div>
 
   <div class="modes">
-    <button id="btn-rect" class="mode active" data-mode="rect">▭ Rechteck</button>
+    <button id="btn-rect" class="mode active" data-mode="rect">▭ Rectangle</button>
     <button id="btn-poly" class="mode" data-mode="polygon">✎ Polygon</button>
   </div>
 
-  <div id="hint">Ziehe mit gedrückter linker Maustaste ein Rechteck über den gewünschten Bereich.</div>
-  <div id="info">Noch keine Fläche gewählt.</div>
+  <div id="hint">Hold the left mouse button and drag a rectangle over the area you want.</div>
+  <div id="info">No area selected yet.</div>
 
   <div class="row">
-    <button id="btn-finish" disabled>Polygon fertig</button>
-    <button id="btn-reset">Neu</button>
+    <button id="btn-finish" disabled>Finish polygon</button>
+    <button id="btn-reset">New</button>
   </div>
 
   <div class="actions">
-    <button id="btn-import" class="primary" disabled>In Blender importieren</button>
-    <button id="btn-cancel" class="ghost">Abbrechen</button>
+    <button id="btn-import" class="primary" disabled>Import into Blender</button>
+    <button id="btn-cancel" class="ghost">Cancel</button>
   </div>
 
   <div id="status"></div>
 
   <details>
-    <summary>BBox zum Kopieren</summary>
-    <div class="bbox"><code id="bbox">–</code><button id="btn-copy">Kopieren</button></div>
+    <summary>BBox to copy</summary>
+    <div class="bbox"><code id="bbox">–</code><button id="btn-copy">Copy</button></div>
   </details>
 
-  <div class="foot">Kartendaten © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>-Mitwirkende · Satellit © Esri</div>
+  <div class="foot">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors · Satellite © Esri</div>
 </div>
 
 <div id="blocked">
   <div class="box">
-    <h2>Kartenbibliothek konnte nicht geladen werden</h2>
-    <p>Die Karte benötigt eine Internetverbindung zu jsDelivr (Leaflet) und OpenStreetMap (Kacheln).<br>
-    Bitte prüfe deine Verbindung und lade diese Seite neu.</p>
+    <h2>Map library could not be loaded</h2>
+    <p>The map needs an internet connection to jsDelivr (Leaflet) and OpenStreetMap (tiles).<br>
+    Please check your connection and reload this page.</p>
   </div>
 </div>
 
@@ -211,7 +211,7 @@ def build_page(lat, lon, zoom):
     { maxZoom: 19, attribution: "Tiles &copy; Esri" }
   );
   osm.addTo(map);
-  L.control.layers({ "Karte": osm, "Satellit": sat }, null, { position: "bottomright" }).addTo(map);
+  L.control.layers({ "Map": osm, "Satellite": sat }, null, { position: "bottomright" }).addTo(map);
   L.control.zoom({ position: "bottomright" }).addTo(map);
 
   const SHAPE_STYLE = {
@@ -256,7 +256,7 @@ def build_page(lat, lon, zoom):
   const MAX_AREA_M2 = 20000000;
 
   function fmt(v) {
-    return Math.round(v).toLocaleString("de-DE");
+    return Math.round(v).toLocaleString("en-US");
   }
 
   function setStatus(text, kind) {
@@ -269,8 +269,8 @@ def build_page(lat, lon, zoom):
     btnRect.classList.toggle("active", mode === "rect");
     btnPoly.classList.toggle("active", mode === "polygon");
     hintEl.textContent = mode === "rect"
-      ? "Ziehe mit gedrückter linker Maustaste ein Rechteck über den gewünschten Bereich."
-      : "Klicke die Eckpunkte nacheinander. Doppelklick oder »Polygon fertig« schließt die Fläche.";
+      ? "Hold the left mouse button and drag a rectangle over the area you want."
+      : "Click the corners one after another. Double-click or “Finish polygon” closes the area.";
     btnFinish.disabled = mode !== "polygon" || points.length < 3;
     map.getContainer().style.cursor = mode === "rect" ? "crosshair" : "cell";
     cleanupPreview();
@@ -338,19 +338,19 @@ def build_page(lat, lon, zoom):
     const m = metrics();
     if (!m) {
       infoEl.className = "";
-      infoEl.textContent = "Noch keine Fläche gewählt.";
+      infoEl.textContent = "No area selected yet.";
       bboxEl.textContent = "–";
       btnImport.disabled = true;
       return;
     }
     const areaKm = m.area / 1000000;
     const areaText = areaKm >= 1
-      ? areaKm.toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " km²"
+      ? areaKm.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " km²"
       : fmt(m.area) + " m²";
     infoEl.className = m.area > MAX_AREA_M2 ? "warn" : "";
     infoEl.innerHTML = "<b>" + fmt(m.width) + " × " + fmt(m.height) + " m</b><br>" +
-      "Fläche: " + areaText +
-      (m.area > MAX_AREA_M2 ? "<br>Zu groß – bitte höchstens 20 km² wählen." : "");
+      "Area: " + areaText +
+      (m.area > MAX_AREA_M2 ? "<br>Too large – please select at most 20 km²." : "");
     const b = m.bounds;
     bboxEl.textContent = [
       b.getSouth(), b.getWest(), b.getNorth(), b.getEast()
@@ -373,13 +373,13 @@ def build_page(lat, lon, zoom):
     points = [
       b.getSouthWest(), b.getSouthEast(), b.getNorthEast(), b.getNorthWest()
     ];
-    setStatus("Rechteck übernommen. Größe prüfen und importieren.", "ok");
+    setStatus("Rectangle set. Check the size and import.", "ok");
     redraw();
   }
 
   function finishPolygon() {
     if (mode !== "polygon" || points.length < 3) return;
-    // fast identische Punkte am Ende entfernen (z. B. vom Doppelklick)
+    // remove near-identical points at the end (e.g. from the double-click)
     while (points.length > 3) {
       const a = map.latLngToContainerPoint(points[points.length - 1]);
       const b = map.latLngToContainerPoint(points[points.length - 2]);
@@ -387,7 +387,7 @@ def build_page(lat, lon, zoom):
     }
     if (metrics() === null) return;
     cleanupPreview();
-    setStatus("Polygon übernommen. Größe prüfen und importieren.", "ok");
+    setStatus("Polygon set. Check the size and import.", "ok");
     redraw();
   }
 
@@ -395,26 +395,26 @@ def build_page(lat, lon, zoom):
     const text = (searchEl.value || "").trim();
     if (!text) return;
     btnSearch.disabled = true;
-    setStatus("Suche nach »" + text + "« …");
+    setStatus("Searching for “" + text + "” …");
     try {
       const url = "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" +
         encodeURIComponent(text);
       const resp = await fetch(url, { headers: { "Accept": "application/json" } });
       if (!resp.ok) {
         let reason = "";
-        try { reason = (await resp.json()).error || ""; } catch (e) { /* kein JSON */ }
+        try { reason = (await resp.json()).error || ""; } catch (e) { /* no JSON */ }
         throw new Error("HTTP " + resp.status + (reason ? " – " + reason : ""));
       }
       const list = await resp.json();
       if (!list.length) {
-        setStatus("Kein Treffer für »" + text + "«.", "err");
+        setStatus("No results for “" + text + "”.", "err");
         return;
       }
       const hit = list[0];
       map.setView([parseFloat(hit.lat), parseFloat(hit.lon)], 17);
       setStatus("Gefunden: " + (hit.display_name || text), "ok");
     } catch (err) {
-      setStatus("Suche fehlgeschlagen: " + err.message, "err");
+      setStatus("Search failed: " + err.message, "err");
     } finally {
       btnSearch.disabled = false;
     }
@@ -422,15 +422,15 @@ def build_page(lat, lon, zoom):
 
   function useLocation() {
     if (!navigator.geolocation) {
-      setStatus("Standort wird von diesem Browser nicht unterstützt.", "err");
+      setStatus("Location is not supported by this browser.", "err");
       return;
     }
-    setStatus("Standort wird ermittelt …");
+    setStatus("Finding your location …");
     navigator.geolocation.getCurrentPosition(function (pos) {
       map.setView([pos.coords.latitude, pos.coords.longitude], 17);
-      setStatus("Karte auf den eigenen Standort gesetzt.", "ok");
+      setStatus("Map centred on your location.", "ok");
     }, function () {
-      setStatus("Standort konnte nicht ermittelt werden.", "err");
+      setStatus("Could not determine your location.", "err");
     }, { enableHighAccuracy: false, timeout: 8000 });
   }
 
@@ -496,7 +496,7 @@ def build_page(lat, lon, zoom):
 
   map.on("dblclick", function () {
     if (mode !== "polygon") return;
-    // die beiden Klicks des Doppelklicks ggf. entfernen
+    // remove the two clicks of the double-click if present
     while (points.length > 3) {
       const a = map.latLngToContainerPoint(points[points.length - 1]);
       const b = map.latLngToContainerPoint(points[points.length - 2]);
@@ -517,7 +517,7 @@ def build_page(lat, lon, zoom):
     btnImport.disabled = true;
     btnRect.disabled = true;
     btnPoly.disabled = true;
-    setStatus("Übertrage Fläche an Blender …");
+    setStatus("Sending area to Blender …");
     try {
       const resp = await fetch("/area", {
         method: "POST",
@@ -528,26 +528,26 @@ def build_page(lat, lon, zoom):
       });
       if (!resp.ok) throw new Error("HTTP " + resp.status);
       await resp.json();
-      setStatus("Fläche übertragen. Blender baut jetzt die Szene – dieses Fenster kann geschlossen werden.", "ok");
+      setStatus("Area sent. Blender is now building the scene – you can close this window.", "ok");
     } catch (err) {
       busy = false;
       btnImport.disabled = false;
       btnRect.disabled = false;
       btnPoly.disabled = false;
-      setStatus("Übertragung fehlgeschlagen: " + err.message, "err");
+      setStatus("Transfer failed: " + err.message, "err");
     }
   });
 
   btnCancel.addEventListener("click", function () {
     fetch("/cancel", { method: "POST" }).catch(function () {});
-    setStatus("Abgebrochen. Das Blender-Fenster bleibt geöffnet.", "err");
+    setStatus("Cancelled. The Blender window stays open.", "err");
   });
 
   btnCopy.addEventListener("click", function () {
     const text = bboxEl.textContent;
     if (!text || text === "–") return;
     const done = function () {
-      setStatus("BBox kopiert – kann im Blender-Panel eingefügt werden.", "ok");
+      setStatus("BBox copied – paste it into the Blender panel.", "ok");
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(function () {});

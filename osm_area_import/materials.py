@@ -1,9 +1,8 @@
-"""Materialien und Stil-Tabellen fuer den OSM-Import.
+"""Materials and style tables for the OSM import.
 
-Die Materialien nutzen prozedurale PBR-Texturen (Putz, Ziegel, Dachziegel,
-Asphalt, Pflaster, Gras, Sand, Wasser, Stein, Holz, Laub). Dadurch braucht das
-Add-on keine externen Bilddateien; die Texturen funktionieren in Cycles und
-EEVEE und bleiben in jeder Aufloesung scharf.
+Materials use procedural PBR textures (plaster, brick, roof tiles, asphalt,
+paving, grass, sand, water, stone, wood, foliage), or photo textures from the
+textures/ folder when present. They work in Cycles and EEVEE.
 """
 
 from __future__ import annotations
@@ -16,31 +15,31 @@ import bpy
 from .geo import hex_to_rgba, parse_color
 
 FACADE_PALETTE = [
-    ("Creme", "#ded6c6"),
+    ("Cream", "#ded6c6"),
     ("Beige", "#cbbca6"),
-    ("Hellgrau", "#b8b8b3"),
-    ("Grau", "#969691"),
-    ("Ziegel", "#a35a43"),
-    ("Terrakotta", "#c47a55"),
-    ("Weiss", "#e9e5db"),
+    ("Light Grey", "#b8b8b3"),
+    ("Grey", "#969691"),
+    ("Brick", "#a35a43"),
+    ("Terracotta", "#c47a55"),
+    ("White", "#e9e5db"),
     ("Taupe", "#9f9280"),
-    ("Altbau", "#d3c3a4"),
-    ("Schiefer", "#7c8a91"),
-    ("Sandstein", "#cdb894"),
-    ("Backstein", "#8f4f3a"),
+    ("Old Town", "#d3c3a4"),
+    ("Slate", "#7c8a91"),
+    ("Sandstone", "#cdb894"),
+    ("Dark Brick", "#8f4f3a"),
 ]
 
 ROOF_PALETTE = [
-    ("Dunkelgrau", "#454545"),
-    ("Grau", "#5d5d5c"),
-    ("Anthrazit", "#35383a"),
-    ("Ziegelrot", "#8d4632"),
-    ("Rotbraun", "#7a3d2c"),
-    ("Braun", "#5f4a3a"),
-    ("Hellgrau", "#8b8b87"),
+    ("Dark Grey", "#454545"),
+    ("Grey", "#5d5d5c"),
+    ("Anthracite", "#35383a"),
+    ("Brick Red", "#8d4632"),
+    ("Red Brown", "#7a3d2c"),
+    ("Brown", "#5f4a3a"),
+    ("Light Grey", "#8b8b87"),
 ]
 
-# CC0-Texturen von Poly Haven (https://polyhaven.com, CC0).
+# CC0 textures from Poly Haven (https://polyhaven.com).
 TEXTURE_DIR = os.path.join(os.path.dirname(__file__), "textures")
 
 _PATTERN_TEXTURE = {
@@ -61,7 +60,7 @@ _PATTERN_TEXTURE = {
     "ground": "concrete",
 }
 
-# Wiederholgroesse der Textur in Metern (Box-UVs sind in Metern).
+# Texture repeat size in metres (box UVs are in metres).
 _PATTERN_TILE = {
     "plaster": 2.4,
     "brick": 2.0,
@@ -77,58 +76,58 @@ _PATTERN_TILE = {
     "soil": 8.0,
 }
 
-# (Key, Anzeigename, Hex, Z-Offset)
+# (key, display name, hex, z offset)
 AREA_RULES = [
-    (("landuse", "residential"), ("Wohngebiet", "#c2bcae", 0.0040)),
-    (("landuse", "industrial"), ("Industrie", "#a9a9a5", 0.0045)),
-    (("landuse", "commercial"), ("Gewerbe", "#b4b1aa", 0.0045)),
-    (("landuse", "retail"), ("Einzelhandel", "#bcb7ad", 0.0045)),
-    (("landuse", "railway"), ("Bahnflaeche", "#9b978f", 0.0040)),
-    (("landuse", "construction"), ("Baustelle", "#b9a98c", 0.0040)),
-    (("landuse", "brownfield"), ("Brachflaeche", "#a99e88", 0.0040)),
-    (("landuse", "greenfield"), ("Gruenland", "#9aa878", 0.0062)),
-    (("landuse", "farmland"), ("Ackerland", "#b7a97a", 0.0060)),
-    (("landuse", "farmyard"), ("Hof", "#b3a489", 0.0055)),
-    (("landuse", "meadow"), ("Wiese", "#8aa66a", 0.0068)),
-    (("landuse", "grass"), ("Gras", "#82a064", 0.0068)),
-    (("landuse", "orchard"), ("Obstgarten", "#8ca36a", 0.0066)),
-    (("landuse", "vineyard"), ("Weinberg", "#92a268", 0.0066)),
-    (("landuse", "allotments"), ("Kleingaerten", "#94a274", 0.0064)),
-    (("landuse", "cemetery"), ("Friedhof", "#8d9b7c", 0.0070)),
-    (("landuse", "quarry"), ("Steinbruch", "#9d988e", 0.0060)),
-    (("landuse", "landfill"), ("Deponie", "#9b9588", 0.0055)),
-    (("landuse", "village_green"), ("Dorngruen", "#86a165", 0.0070)),
-    (("landuse", "recreation_ground"), ("Freizeitflaeche", "#8ca56b", 0.0068)),
-    (("landuse", "plant_nursery"), ("Baumschule", "#95a574", 0.0064)),
-    (("natural", "wood"), ("Wald", "#4f6b3f", 0.0080)),
-    (("natural", "scrub"), ("Gebuesch", "#62784c", 0.0076)),
-    (("natural", "heath"), ("Heide", "#8a8f5e", 0.0072)),
-    (("natural", "grassland"), ("Gruenland", "#8ba36c", 0.0070)),
-    (("natural", "wetland"), ("Feuchtgebiet", "#6f8060", 0.0072)),
+    (("landuse", "residential"), ("Residential", "#c2bcae", 0.0040)),
+    (("landuse", "industrial"), ("Industrial", "#a9a9a5", 0.0045)),
+    (("landuse", "commercial"), ("Commercial", "#b4b1aa", 0.0045)),
+    (("landuse", "retail"), ("Retail", "#bcb7ad", 0.0045)),
+    (("landuse", "railway"), ("Railway Land", "#9b978f", 0.0040)),
+    (("landuse", "construction"), ("Construction", "#b9a98c", 0.0040)),
+    (("landuse", "brownfield"), ("Brownfield", "#a99e88", 0.0040)),
+    (("landuse", "greenfield"), ("Grassland", "#9aa878", 0.0062)),
+    (("landuse", "farmland"), ("Farmland", "#b7a97a", 0.0060)),
+    (("landuse", "farmyard"), ("Farmyard", "#b3a489", 0.0055)),
+    (("landuse", "meadow"), ("Meadow", "#8aa66a", 0.0068)),
+    (("landuse", "grass"), ("Grass", "#82a064", 0.0068)),
+    (("landuse", "orchard"), ("Orchard", "#8ca36a", 0.0066)),
+    (("landuse", "vineyard"), ("Vineyard", "#92a268", 0.0066)),
+    (("landuse", "allotments"), ("Allotments", "#94a274", 0.0064)),
+    (("landuse", "cemetery"), ("Cemetery", "#8d9b7c", 0.0070)),
+    (("landuse", "quarry"), ("Quarry", "#9d988e", 0.0060)),
+    (("landuse", "landfill"), ("Landfill", "#9b9588", 0.0055)),
+    (("landuse", "village_green"), ("Village Green", "#86a165", 0.0070)),
+    (("landuse", "recreation_ground"), ("Recreation Ground", "#8ca56b", 0.0068)),
+    (("landuse", "plant_nursery"), ("Plant Nursery", "#95a574", 0.0064)),
+    (("natural", "wood"), ("Wood", "#4f6b3f", 0.0080)),
+    (("natural", "scrub"), ("Scrub", "#62784c", 0.0076)),
+    (("natural", "heath"), ("Heath", "#8a8f5e", 0.0072)),
+    (("natural", "grassland"), ("Grassland", "#8ba36c", 0.0070)),
+    (("natural", "wetland"), ("Wetland", "#6f8060", 0.0072)),
     (("natural", "sand"), ("Sand", "#d3c296", 0.0064)),
-    (("natural", "beach"), ("Strand", "#d8c79c", 0.0064)),
-    (("natural", "shingle"), ("Kies", "#b9b2a3", 0.0064)),
-    (("natural", "bare_rock"), ("Fels", "#8e8a83", 0.0060)),
-    (("natural", "glacier"), ("Gletscher", "#c7d8dd", 0.0060)),
-    (("natural", "mud"), ("Schlamm", "#7e765f", 0.0064)),
+    (("natural", "beach"), ("Beach", "#d8c79c", 0.0064)),
+    (("natural", "shingle"), ("Shingle", "#b9b2a3", 0.0064)),
+    (("natural", "bare_rock"), ("Bare Rock", "#8e8a83", 0.0060)),
+    (("natural", "glacier"), ("Glacier", "#c7d8dd", 0.0060)),
+    (("natural", "mud"), ("Mud", "#7e765f", 0.0064)),
     (("leisure", "park"), ("Park", "#79a05f", 0.0082)),
-    (("leisure", "garden"), ("Garten", "#7fa262", 0.0080)),
-    (("leisure", "pitch"), ("Sportplatz", "#649150", 0.0086)),
-    (("leisure", "playground"), ("Spielplatz", "#a8a173", 0.0082)),
-    (("leisure", "golf_course"), ("Golfplatz", "#76a05e", 0.0080)),
-    (("leisure", "common"), ("Allmende", "#82a267", 0.0080)),
-    (("leisure", "nature_reserve"), ("Naturschutz", "#6f8c5a", 0.0080)),
-    (("leisure", "sports_centre"), ("Sportzentrum", "#7a9a63", 0.0078)),
-    (("leisure", "track"), ("Sportbahn", "#b06a4f", 0.0078)),
-    (("leisure", "dog_park"), ("Hundepark", "#8b9d6a", 0.0080)),
-    (("amenity", "parking"), ("Parkplatz", "#77787a", 0.0052)),
-    (("railway", "platform"), ("Bahnsteig", "#a8a7a2", 0.0060)),
-    (("highway", "pedestrian"), ("Fussgaengerzone", "#b5ac9c", 0.0056)),
+    (("leisure", "garden"), ("Garden", "#7fa262", 0.0080)),
+    (("leisure", "pitch"), ("Pitch", "#649150", 0.0086)),
+    (("leisure", "playground"), ("Playground", "#a8a173", 0.0082)),
+    (("leisure", "golf_course"), ("Golf Course", "#76a05e", 0.0080)),
+    (("leisure", "common"), ("Common", "#82a267", 0.0080)),
+    (("leisure", "nature_reserve"), ("Nature Reserve", "#6f8c5a", 0.0080)),
+    (("leisure", "sports_centre"), ("Sports Centre", "#7a9a63", 0.0078)),
+    (("leisure", "track"), ("Track", "#b06a4f", 0.0078)),
+    (("leisure", "dog_park"), ("Dog Park", "#8b9d6a", 0.0080)),
+    (("amenity", "parking"), ("Parking", "#77787a", 0.0052)),
+    (("railway", "platform"), ("Platform", "#a8a7a2", 0.0060)),
+    (("highway", "pedestrian"), ("Pedestrian Zone", "#b5ac9c", 0.0056)),
 ]
 
 
 def area_style(tags):
-    """Liefert (style_key, label, rgba, z_offset) oder None."""
+    """Returns (style_key, label, rgba, z_offset) or None."""
     for (key, value), (label, color, z) in AREA_RULES:
         if tags.get(key) == value:
             rgba = hex_to_rgba(color)
@@ -139,38 +138,38 @@ def area_style(tags):
 
 
 ROAD_STYLES = {
-    "motorway": (13.0, "Autobahn", "#3d3d40"),
-    "motorway_link": (7.0, "Autobahnauffahrt", "#3d3d40"),
-    "trunk": (11.5, "Schnellstrasse", "#414144"),
-    "trunk_link": (7.0, "Auffahrt", "#414144"),
-    "primary": (10.0, "Hauptstrasse", "#454548"),
-    "primary_link": (6.5, "Auffahrt", "#454548"),
-    "secondary": (9.0, "Nebenstrasse", "#48484b"),
-    "secondary_link": (6.0, "Auffahrt", "#48484b"),
-    "tertiary": (8.0, "Strasse", "#4b4b4e"),
-    "tertiary_link": (5.5, "Auffahrt", "#4b4b4e"),
-    "unclassified": (6.5, "Strasse", "#515154"),
-    "residential": (6.2, "Wohnstrasse", "#515154"),
-    "living_street": (5.5, "Spielstrasse", "#5a5a5c"),
-    "service": (4.0, "Weg", "#555557"),
-    "pedestrian": (5.0, "Fussweg", "#8f887a"),
-    "footway": (2.0, "Gehweg", "#a49d90"),
-    "sidewalk": (2.0, "Gehweg", "#a49d90"),
-    "path": (1.6, "Pfad", "#8a7a5d"),
-    "cycleway": (2.2, "Radweg", "#7b5548"),
-    "steps": (2.2, "Treppe", "#8d8c88"),
-    "track": (3.0, "Feldweg", "#95876a"),
-    "bridleway": (2.0, "Reitweg", "#8a7a5d"),
-    "corridor": (2.0, "Durchgang", "#a09a90"),
-    "busway": (5.0, "Busspur", "#4c4c4f"),
-    "raceway": (7.0, "Rennbahn", "#49494c"),
-    "escape": (4.0, "Notspur", "#8a8172"),
-    "road": (5.0, "Strasse", "#555557"),
-    "construction": (5.0, "Baustrasse", "#857a66"),
-    "proposed": (5.0, "Geplant", "#77776f"),
+    "motorway": (13.0, "Motorway", "#3d3d40"),
+    "motorway_link": (7.0, "Motorway Link", "#3d3d40"),
+    "trunk": (11.5, "Trunk Road", "#414144"),
+    "trunk_link": (7.0, "Link Road", "#414144"),
+    "primary": (10.0, "Primary Road", "#454548"),
+    "primary_link": (6.5, "Link Road", "#454548"),
+    "secondary": (9.0, "Secondary Road", "#48484b"),
+    "secondary_link": (6.0, "Link Road", "#48484b"),
+    "tertiary": (8.0, "Road", "#4b4b4e"),
+    "tertiary_link": (5.5, "Link Road", "#4b4b4e"),
+    "unclassified": (6.5, "Road", "#515154"),
+    "residential": (6.2, "Residential Street", "#515154"),
+    "living_street": (5.5, "Living Street", "#5a5a5c"),
+    "service": (4.0, "Service Road", "#555557"),
+    "pedestrian": (5.0, "Pedestrian Way", "#8f887a"),
+    "footway": (2.0, "Footway", "#a49d90"),
+    "sidewalk": (2.0, "Footway", "#a49d90"),
+    "path": (1.6, "Path", "#8a7a5d"),
+    "cycleway": (2.2, "Cycleway", "#7b5548"),
+    "steps": (2.2, "Steps", "#8d8c88"),
+    "track": (3.0, "Track Road", "#95876a"),
+    "bridleway": (2.0, "Bridleway", "#8a7a5d"),
+    "corridor": (2.0, "Corridor", "#a09a90"),
+    "busway": (5.0, "Busway", "#4c4c4f"),
+    "raceway": (7.0, "Raceway", "#49494c"),
+    "escape": (4.0, "Escape Lane", "#8a8172"),
+    "road": (5.0, "Road", "#555557"),
+    "construction": (5.0, "Construction Road", "#857a66"),
+    "proposed": (5.0, "Proposed", "#77776f"),
 }
 
-ROAD_DEFAULT = (4.5, "Weg", "#6b675f")
+ROAD_DEFAULT = (4.5, "Service Road", "#6b675f")
 
 RAIL_COLOR = "#4a4643"
 RAIL_DEFAULT_WIDTH = 2.8
@@ -187,12 +186,12 @@ WATERWAY_WIDTHS = {
 }
 
 BARRIER_STYLES = {
-    "wall": ("Mauer", "#a09a8e", 0.35, 1.5),
-    "retaining_wall": ("Stuetzmauer", "#8f8a80", 0.45, 1.8),
-    "city_wall": ("Stadtmauer", "#948e82", 0.8, 4.0),
-    "fence": ("Zaun", "#5f5c56", 0.08, 1.3),
-    "guard_rail": ("Leitplanke", "#8c8f92", 0.12, 0.8),
-    "hedge": ("Hecke", "#4d6a3c", 1.1, 1.6),
+    "wall": ("Wall", "#a09a8e", 0.35, 1.5),
+    "retaining_wall": ("Retaining Wall", "#8f8a80", 0.45, 1.8),
+    "city_wall": ("City Wall", "#948e82", 0.8, 4.0),
+    "fence": ("Fence", "#5f5c56", 0.08, 1.3),
+    "guard_rail": ("Guard Rail", "#8c8f92", 0.12, 0.8),
+    "hedge": ("Hedge", "#4d6a3c", 1.1, 1.6),
 }
 
 WINDOW_COLOR = (0.018, 0.028, 0.045, 1.0)
@@ -200,52 +199,52 @@ WINDOW_ROUGHNESS = 0.08
 WINDOW_METALLIC = 0.35
 
 CURTAIN_TINTS = [
-    ("Blaugrau", "#1b2733"), ("Gruengrau", "#1c2a28"), ("Graphit", "#202326"),
-    ("Bronze", "#2b241d"), ("Silberblau", "#2a3540"),
+    ("Blue Grey", "#1b2733"), ("Green Grey", "#1c2a28"), ("Graphite", "#202326"),
+    ("Bronze", "#2b241d"), ("Silver Blue", "#2a3540"),
 ]
 FRAME_COLORS = [
-    ("Weiss", "#e9e7e1"), ("Weiss", "#e9e7e1"), ("Anthrazit", "#383b3e"),
-    ("Grau", "#8e9092"), ("Braun", "#5a4433"),
+    ("White", "#e9e7e1"), ("White", "#e9e7e1"), ("Anthracite", "#383b3e"),
+    ("Grey", "#8e9092"), ("Brown", "#5a4433"),
 ]
 DOOR_COLORS = [
-    ("Eiche", "#6e4f33"), ("Nuss", "#4a3525"), ("Gruen", "#2f4a3b"),
-    ("Anthrazit", "#33363a"), ("Rot", "#6d2a24"), ("Blau", "#2c3d55"),
+    ("Oak", "#6e4f33"), ("Walnut", "#4a3525"), ("Green", "#2f4a3b"),
+    ("Anthracite", "#33363a"), ("Red", "#6d2a24"), ("Blue", "#2c3d55"),
 ]
 FASCIA_COLORS = [
-    ("Schwarz", "#1e1f21"), ("Weiss", "#e4e2dc"), ("Bordeaux", "#5e1f24"),
-    ("Dunkelgruen", "#1f3a2c"), ("Marine", "#1d2c45"),
+    ("Black", "#1e1f21"), ("White", "#e4e2dc"), ("Bordeaux", "#5e1f24"),
+    ("Dark Green", "#1f3a2c"), ("Navy", "#1d2c45"),
 ]
-# kind: (Materialname, Farbe, Rauheit, Metallic, Muster)
+# kind: (material name, colour, roughness, metallic, pattern)
 FURNITURE_MATERIALS = {
-    "metal_dark": ("Metall lackiert", "#2e3235", 0.45, 0.6, None),
-    "steel": ("Stahl verzinkt", "#9a9ea1", 0.35, 1.0, None),
-    "wood": ("Holz Bank", "#7a5a3a", 0.7, 0.0, "wood"),
+    "metal_dark": ("Painted Metal", "#2e3235", 0.45, 0.6, None),
+    "steel": ("Galvanised Steel", "#9a9ea1", 0.35, 1.0, None),
+    "wood": ("Bench Wood", "#7a5a3a", 0.7, 0.0, "wood"),
     "red": ("Hydrant", "#a3241d", 0.4, 0.2, None),
-    "yellow": ("Briefkasten", "#f2c200", 0.35, 0.1, None),
-    "cabinet": ("Schaltkasten", "#a7ab9f", 0.55, 0.3, None),
-    "glass": ("Glas Wartehalle", "#7f8e93", 0.05, 0.0, None),
-    "concrete": ("Beton Moebel", "#a19d95", 0.85, 0.0, "concrete"),
-    "lamp_light": ("Lampenlicht", "#fff1d6", 0.3, 0.0, None),
-    "signal_red": ("Ampel Rot", "#c81e14", 0.3, 0.0, None),
-    "signal_green": ("Ampel Gruen", "#1fa83c", 0.3, 0.0, None),
-    "sign_red": ("Schild Rot", "#c8211a", 0.4, 0.0, None),
-    "sign_white": ("Schild Weiss", "#f0efea", 0.4, 0.0, None),
-    "green": ("Gruen lackiert", "#2a5a3a", 0.45, 0.2, None),
-    "usps": ("Briefkasten USPS", "#1f3b73", 0.4, 0.2, None),
-    "tank_wood": ("Holz Wassertank", "#6b5641", 0.85, 0.0, "wood"),
-    "tank_roof": ("Dach Wassertank", "#2f2c29", 0.7, 0.3, None),
-    "subway_hole": ("Treppenschacht", "#050505", 0.9, 0.0, None),
-    "subway_globe": ("Laterne Gruen", "#3fbf5a", 0.3, 0.0, None),
-    "flag_us": ("Fahne", "#b0262f", 0.8, 0.0, None),
-    "bike_blue": ("Leihrad Station", "#0d5ea8", 0.4, 0.3, None),
-    "manhole": ("Gusseisen", "#3a3a3a", 0.6, 0.8, None),
+    "yellow": ("Mailbox", "#f2c200", 0.35, 0.1, None),
+    "cabinet": ("Street Cabinet", "#a7ab9f", 0.55, 0.3, None),
+    "glass": ("Shelter Glass", "#7f8e93", 0.05, 0.0, None),
+    "concrete": ("Furniture Concrete", "#a19d95", 0.85, 0.0, "concrete"),
+    "lamp_light": ("Lamp Light", "#fff1d6", 0.3, 0.0, None),
+    "signal_red": ("Signal Red", "#c81e14", 0.3, 0.0, None),
+    "signal_green": ("Signal Green", "#1fa83c", 0.3, 0.0, None),
+    "sign_red": ("Sign Red", "#c8211a", 0.4, 0.0, None),
+    "sign_white": ("Sign White", "#f0efea", 0.4, 0.0, None),
+    "green": ("Painted Green", "#2a5a3a", 0.45, 0.2, None),
+    "usps": ("USPS Mailbox", "#1f3b73", 0.4, 0.2, None),
+    "tank_wood": ("Water Tank Wood", "#6b5641", 0.85, 0.0, "wood"),
+    "tank_roof": ("Water Tank Roof", "#2f2c29", 0.7, 0.3, None),
+    "subway_hole": ("Stairwell", "#050505", 0.9, 0.0, None),
+    "subway_globe": ("Green Lamp", "#3fbf5a", 0.3, 0.0, None),
+    "flag_us": ("Flag", "#b0262f", 0.8, 0.0, None),
+    "bike_blue": ("Bike Share Station", "#0d5ea8", 0.4, 0.3, None),
+    "manhole": ("Cast Iron", "#3a3a3a", 0.6, 0.8, None),
 }
 
 TREE_TRUNK = "#5a4632"
 TREE_LEAVES = ["#3f5d33", "#496b39", "#547440", "#3a5530", "#617c46"]
 GROUND_COLOR = "#8b8a7f"
 
-# Muster, die pro Kategorie verwendet werden.
+# Patterns used per category.
 ROAD_ASPHALT = {
     "motorway", "motorway_link", "trunk", "trunk_link", "primary",
     "primary_link", "secondary", "secondary_link", "tertiary",
@@ -265,7 +264,7 @@ GRASS_KEYS = (
 SAND_KEYS = ("sand", "beach", "shingle", "quarry", "glacier", "bare_rock")
 SOIL_KEYS = ("farmland", "farmyard", "brownfield", "construction", "landfill")
 
-# Bump-Staerke und -Distanz je Muster (in Metern).
+# Bump strength and distance per pattern (in metres).
 _PATTERN_BUMP = {
     "plaster": (0.14, 0.012),
     "brick": (0.28, 0.015),
@@ -289,7 +288,7 @@ _PATTERN_BUMP = {
 
 
 def _shade(rgba, factor):
-    """Helligkeitsvariante einer linearen Farbe."""
+    """Brightness variant of a linear colour."""
     r = min(1.0, max(0.0, float(rgba[0]) * factor))
     g = min(1.0, max(0.0, float(rgba[1]) * factor))
     b = min(1.0, max(0.0, float(rgba[2]) * factor))
@@ -334,13 +333,13 @@ def _set_input_any(node, names, value):
 
 
 class MaterialLibrary:
-    """Erzeugt und cached Blender-Materialien nach Namen."""
+    """Creates and caches Blender materials by name."""
 
     def __init__(self, textures=True):
         self._cache = {}
         self.textures = bool(textures)
 
-    # -- Basismaterial -----------------------------------------------------
+    # -- Base material -----------------------------------------------------
 
     def solid(
         self,
@@ -384,9 +383,9 @@ class MaterialLibrary:
         if bsdf is None:
             bsdf = nodes.new("ShaderNodeBsdfPrincipled")
 
-        # Alte selbst erzeugte Nodes entfernen, damit Muster beim erneuten
-        # Import sauber neu aufgebaut werden. Vergleich ueber den Namen, weil
-        # Blender fuer denselben Node neue Python-Wrapper liefern kann.
+        # Remove old self-created nodes so patterns are rebuilt cleanly on
+        # re-import. Compare by name because Blender can return new Python
+        # wrappers for the same node.
         keep_names = {bsdf.name}
         for node in list(nodes):
             if node.type == "OUTPUT_MATERIAL":
@@ -485,7 +484,7 @@ class MaterialLibrary:
 
         try:
             mat["osm_textured"] = bool(self.textures and pattern)
-            # Parameter fuer andere Engines (glTF kann die Knotenbaeume nicht uebertragen)
+            # Parameters for other engines (glTF cannot export the node trees)
             texture = _PATTERN_TEXTURE.get(pattern) if pattern else None
             mat["osm_props"] = json.dumps({
                 "color": [round(float(c), 5) for c in rgba],
@@ -504,7 +503,7 @@ class MaterialLibrary:
         self._cache[name] = mat
         return mat
 
-    # -- Muster ------------------------------------------------------------
+    # -- Patterns ------------------------------------------------------------
 
     def _image(self, name, kind):
         filename = "{}_{}.jpg".format(name, kind)
@@ -527,7 +526,7 @@ class MaterialLibrary:
 
     def _build_image_pattern(self, nodes, links, rgba, pattern, scale, space,
                              tint_strength):
-        """Foto-Textur (Diffuse, Normal, Rauheit) oder None, falls nicht vorhanden."""
+        """Photo texture (diffuse, normal, roughness) or None if not available."""
         texture = _PATTERN_TEXTURE.get(pattern)
         if not texture:
             return None
@@ -625,7 +624,7 @@ class MaterialLibrary:
         return _out(node, "Color"), _out(node, "Factor", "Fac")
 
     def _build_pattern(self, nodes, links, rgba, pattern, scale, space="uv"):
-        """Liefert (Farbsocket oder None, Hoehensocket oder None)."""
+        """Returns (colour socket or None, height socket or None)."""
         vec = self._uv_vector(nodes, links, scale, space)
 
         if pattern == "plaster":
@@ -769,10 +768,10 @@ class MaterialLibrary:
                            _shade(rgba, 1.08), 0.3, 0.7)
         return color, fac
 
-    # -- Spezialisierte Materialien ---------------------------------------
+    # -- Specialised materials ---------------------------------------
 
     def facade(self, tags, seed, grid=None):
-        """Fassadenmaterial; grid = "punched" / "curtain" malt Fenster ins Material."""
+        """Facade material; grid = "punched" / "curtain" paints windows into the material."""
         if grid == "curtain":
             return self._curtain_wall(tags, seed)
         custom = parse_color(tags.get("building:colour"))
@@ -782,12 +781,12 @@ class MaterialLibrary:
         if custom is not None:
             hexcode = str(tags.get("building:colour")).strip().lower()
             safe = "".join(c for c in hexcode if c.isalnum())[:24]
-            base_name = "OSM Fassade " + safe
+            base_name = "OSM Facade " + safe
             base_color = custom
             tint_strength = 0.45
         else:
             palette_name, hexcode = FACADE_PALETTE[seed % len(FACADE_PALETTE)]
-            base_name = "OSM Fassade " + palette_name
+            base_name = "OSM Facade " + palette_name
             base_color = _srgb_hex_to_tuple(hexcode)
 
         pattern = "plaster"
@@ -805,13 +804,13 @@ class MaterialLibrary:
             pattern = "wood"
         elif material in ("concrete", "cement"):
             pattern = "concrete"
-        elif palette_name == "Backstein":
+        elif palette_name == "Dark Brick":
             pattern = "brick"
-        elif palette_name in ("Ziegel", "Terrakotta"):
+        elif palette_name in ("Brick", "Terracotta"):
             pattern = "brick"
-        elif palette_name == "Sandstein":
+        elif palette_name == "Sandstone":
             pattern = "stone"
-        elif palette_name in ("Grau", "Hellgrau", "Schiefer"):
+        elif palette_name in ("Grey", "Light Grey", "Slate"):
             pattern = "concrete"
             tint_strength = max(tint_strength, 0.3)
         else:
@@ -819,19 +818,19 @@ class MaterialLibrary:
             tint_strength = max(tint_strength, 0.5)
 
         name = base_name
-        if pattern == "brick" and palette_name != "Backstein":
-            name += " Ziegel"
+        if pattern == "brick" and palette_name != "Dark Brick":
+            name += " Brick"
         elif pattern == "stone":
-            name += " Stein"
+            name += " Stone"
         elif pattern == "wood":
-            name += " Holz"
+            name += " Wood"
         elif pattern == "concrete":
-            name += " Beton"
+            name += " Concrete"
         elif pattern == "curtain":
-            name += " Glas"
+            name += " Glass"
 
         if grid == "punched":
-            name += " Fensterraster"
+            name += " Window Grid"
         mat = self.solid(
             name,
             base_color,
@@ -848,25 +847,25 @@ class MaterialLibrary:
         custom = parse_color(tags.get("building:colour"))
         if custom is not None:
             safe = "".join(c for c in str(tags.get("building:colour")).lower() if c.isalnum())[:24]
-            # Getagte Farbe = Toenung des Glases (dunkel, damit es spiegelt)
+            # Tagged colour = glass tint (dark so it reflects)
             glass = tuple(c * 0.35 for c in custom[:3]) + (1.0,)
-            name = "OSM Vorhangfassade " + safe
+            name = "OSM Curtain Wall " + safe
         else:
             label, hexcode = CURTAIN_TINTS[seed % len(CURTAIN_TINTS)]
             glass = _srgb_hex_to_tuple(hexcode)
-            name = "OSM Vorhangfassade " + label
-        # Pfosten und Bruestungen: dunkles, opakes Glas bzw. eloxiertes Aluminium
+            name = "OSM Curtain Wall " + label
+        # Mullions and spandrels: dark opaque glass or anodised aluminium
         mat = self.solid(name, tuple(c * 0.6 for c in glass[:3]) + (1.0,), roughness=0.3, metallic=0.85)
         self._window_grid(mat, "curtain", glass)
         return mat
 
     def _window_grid(self, mat, kind, glass_rgba=None):
-        """Fensterraster im Shader (UV: u = Meter entlang der Wand, v = Hoehe).
+        """Window grid in the shader (UV: u = metres along the wall, v = height).
 
-        Fuer hohe Gebaeude statt Einzelgeometrie: kostet keine Polygone.
+        Used on tall buildings instead of geometry: costs no polygons.
         """
         nodes, links = mat.node_tree.nodes, mat.node_tree.links
-        if nodes.get("OSM Fensterraster"):
+        if nodes.get("OSM Window Grid"):
             return
         bsdf = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
         if bsdf is None:
@@ -882,7 +881,7 @@ class MaterialLibrary:
         col_w, floor_h = (1.5, 4.0) if curtain else (3.0, 3.5)
         x0, x1 = (0.035, 0.965) if curtain else (0.29, 0.71)
         y0, y1 = (0.17, 0.99) if curtain else (0.27, 0.8)
-        ground = 3.8  # Erdgeschoss bekommt echte Geometrie (Tueren, Schaufenster)
+        ground = 3.8  # Ground floor gets real geometry (doors, shop windows)
 
         def math_node(op, a, b=None):
             node = nodes.new("ShaderNodeMath")
@@ -905,7 +904,7 @@ class MaterialLibrary:
 
         try:
             coord = nodes.new("ShaderNodeTexCoord")
-            coord.name = "OSM Fensterraster"
+            coord.name = "OSM Window Grid"
             sep = nodes.new("ShaderNodeSeparateXYZ")
             links.new(coord.outputs["UV"], sep.inputs[0])
             u, v = sep.outputs[0], sep.outputs[1]
@@ -936,7 +935,7 @@ class MaterialLibrary:
                 elems[1].color = (0.05, 0.055, 0.06, 1.0)
                 mid = elems.new(0.82)
                 mid.color = (0.03, 0.035, 0.045, 1.0)
-                warm = elems.new(0.93)  # Vorhaenge / Jalousien
+                warm = elems.new(0.93)  # Curtains / blinds
                 warm.color = (0.16, 0.14, 0.115, 1.0)
             ramp.color_ramp.interpolation = "CONSTANT"
 
@@ -947,7 +946,7 @@ class MaterialLibrary:
             else:
                 mix.inputs[1].default_value = tuple(_in(bsdf, "Base Color").default_value)
             if not curtain:
-                # heller Fensterrahmen um jede Oeffnung
+                # light window frame around each opening
                 outer = math_node("MULTIPLY", math_node("MULTIPLY", band(fu, x0 - 0.012, x1 + 0.012),
                                                         band(fv, y0 - 0.02, y1 + 0.01)), above)
                 frame = nodes.new("ShaderNodeMixRGB")
@@ -972,7 +971,7 @@ class MaterialLibrary:
                               math_node("MULTIPLY", win, 0.85 if curtain else 0.4))
             links.new(metal, _in(bsdf, "Metallic"))
 
-            # Normale: Wandstruktur nur auf der Wand; Glasscheiben leicht verkippt
+            # Normal: wall texture only on the wall; glass panes slightly tilted
             wall_normal = linked("Normal")
             geo_node = nodes.new("ShaderNodeNewGeometry")
             tilt = math_node("ADD",
@@ -988,7 +987,7 @@ class MaterialLibrary:
             links.new(bump.outputs["Normal"], nmix.inputs[2])
             links.new(nmix.outputs[0], _in(bsdf, "Normal"))
         except Exception as exc:  # noqa: BLE001
-            print("OSM Fensterraster:", exc)
+            print("OSM window grid:", exc)
 
     def roof(self, tags, seed, shape="gabled"):
         custom = parse_color(tags.get("roof:colour"))
@@ -997,12 +996,12 @@ class MaterialLibrary:
         tint_strength = 0.0
         if custom is not None:
             safe = "".join(c for c in str(tags.get("roof:colour")).lower() if c.isalnum())[:24]
-            base_name = "OSM Dach " + safe
+            base_name = "OSM Roof " + safe
             base_color = custom
             tint_strength = 0.45
         else:
             palette_name, hexcode = ROOF_PALETTE[seed % len(ROOF_PALETTE)]
-            base_name = "OSM Dach " + palette_name
+            base_name = "OSM Roof " + palette_name
             base_color = _srgb_hex_to_tuple(hexcode)
 
         if shape == "flat":
@@ -1030,10 +1029,10 @@ class MaterialLibrary:
             roughness = 0.85
             metallic = 0.0
         else:
-            if palette_name in ("Ziegelrot", "Rotbraun", "Terrakotta", "Braun"):
+            if palette_name in ("Brick Red", "Red Brown", "Terracotta", "Brown"):
                 pattern = "roof_red"
                 tint_strength = max(tint_strength, 0.3)
-            elif palette_name in ("Hellgrau", "Grau"):
+            elif palette_name in ("Light Grey", "Grey"):
                 pattern = "roof_slate"
             else:
                 pattern = "roof_grey"
@@ -1041,13 +1040,13 @@ class MaterialLibrary:
             metallic = 0.0
 
         if pattern == "asphalt":
-            base_name += " Flach"
+            base_name += " Flat"
         elif pattern == "roof_red":
-            base_name += " Ziegel"
+            base_name += " Brick"
         elif pattern == "roof_slate":
-            base_name += " Schiefer"
+            base_name += " Slate"
         elif pattern == "roof_grey":
-            base_name += " Grau"
+            base_name += " Grey"
 
         return self.solid(
             base_name,
@@ -1060,7 +1059,7 @@ class MaterialLibrary:
 
     def window(self):
         mat = self.solid(
-            "OSM Fenster",
+            "OSM Window",
             WINDOW_COLOR,
             roughness=WINDOW_ROUGHNESS,
             metallic=WINDOW_METALLIC,
@@ -1070,9 +1069,9 @@ class MaterialLibrary:
         return mat
 
     def _glass_variation(self, mat):
-        """Pro Fenster leicht andere Toenung (Vorhaenge, Innenraum, Spiegelung)."""
+        """Slightly different tint per window (curtains, interior, reflection)."""
         nodes, links = mat.node_tree.nodes, mat.node_tree.links
-        if nodes.get("OSM Glas Variation"):
+        if nodes.get("OSM Glass Variation"):
             return
         bsdf = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
         if bsdf is None:
@@ -1080,7 +1079,7 @@ class MaterialLibrary:
         try:
             coord = nodes.new("ShaderNodeTexCoord")
             vor = nodes.new("ShaderNodeTexVoronoi")
-            vor.name = "OSM Glas Variation"
+            vor.name = "OSM Glass Variation"
             _set_input(vor, "Scale", 0.75)
             links.new(coord.outputs["Object"], _in(vor, "Vector"))
             ramp = nodes.new("ShaderNodeValToRGB")
@@ -1094,36 +1093,36 @@ class MaterialLibrary:
 
     def window_frame(self, seed):
         label, hexcode = FRAME_COLORS[seed % len(FRAME_COLORS)]
-        return self.solid("OSM Fensterrahmen " + label, _srgb_hex_to_tuple(hexcode), roughness=0.45)
+        return self.solid("OSM Window Frame " + label, _srgb_hex_to_tuple(hexcode), roughness=0.45)
 
     def sill(self):
         return self.solid(
-            "OSM Fensterbank", _srgb_hex_to_tuple("#c9c4b8"), roughness=0.7,
+            "OSM Window Sill", _srgb_hex_to_tuple("#c9c4b8"), roughness=0.7,
             pattern="concrete", tint_strength=0.4,
         )
 
     def plinth(self):
         return self.solid(
-            "OSM Sockel", _srgb_hex_to_tuple("#7d786e"), roughness=0.85,
+            "OSM Plinth", _srgb_hex_to_tuple("#7d786e"), roughness=0.85,
             pattern="stone", tint_strength=0.35,
         )
 
     def door(self, seed):
         label, hexcode = DOOR_COLORS[seed % len(DOOR_COLORS)]
-        pattern = "wood" if label in ("Eiche", "Nuss") else None
+        pattern = "wood" if label in ("Oak", "Walnut") else None
         return self.solid(
-            "OSM Tuer " + label, _srgb_hex_to_tuple(hexcode), roughness=0.5,
+            "OSM Door " + label, _srgb_hex_to_tuple(hexcode), roughness=0.5,
             pattern=pattern, tint_strength=0.5,
         )
 
     def shop_glass(self):
         return self.solid(
-            "OSM Schaufenster", (0.02, 0.022, 0.026, 1.0), roughness=0.03, metallic=0.3,
+            "OSM Shop Window", (0.02, 0.022, 0.026, 1.0), roughness=0.03, metallic=0.3,
         )
 
     def fascia(self, seed):
         label, hexcode = FASCIA_COLORS[seed % len(FASCIA_COLORS)]
-        return self.solid("OSM Ladenschild " + label, _srgb_hex_to_tuple(hexcode), roughness=0.4)
+        return self.solid("OSM Shop Sign " + label, _srgb_hex_to_tuple(hexcode), roughness=0.4)
 
     def furniture(self, kind):
         name, hexcode, roughness, metallic, pattern = FURNITURE_MATERIALS[kind]
@@ -1155,7 +1154,7 @@ class MaterialLibrary:
         elif "pedestrian" in low or "platform" in low:
             pattern = "paving"
         return self.solid(
-            "OSM Flaeche " + label,
+            "OSM Area " + label,
             rgba,
             roughness=0.95,
             pattern=pattern,
@@ -1177,7 +1176,7 @@ class MaterialLibrary:
         else:
             pattern = "asphalt"
         mat = self.solid(
-            "OSM Strasse " + label,
+            "OSM Road " + label,
             _srgb_hex_to_tuple(hexcode),
             roughness=0.9,
             pattern=pattern,
@@ -1187,7 +1186,7 @@ class MaterialLibrary:
 
     def sidewalk(self):
         return self.solid(
-            "OSM Gehweg",
+            "OSM Sidewalk",
             _srgb_hex_to_tuple("#9c9990"),
             roughness=0.92,
             pattern="paving",
@@ -1196,7 +1195,7 @@ class MaterialLibrary:
 
     def curb(self):
         return self.solid(
-            "OSM Bordstein",
+            "OSM Curb",
             _srgb_hex_to_tuple("#8d8b84"),
             roughness=0.86,
             pattern="concrete",
@@ -1205,20 +1204,20 @@ class MaterialLibrary:
 
     def marking(self, color="white"):
         if color == "yellow":
-            label = "Gelb"
+            label = "Yellow"
             rgba = _srgb_hex_to_tuple("#d9b520")
         else:
-            label = "Weiss"
+            label = "White"
             rgba = _srgb_hex_to_tuple("#dedcd4")
         return self.solid(
-            "OSM Markierung " + label,
+            "OSM Marking " + label,
             rgba,
             roughness=0.55,
         )
 
     def water(self):
         return self.solid(
-            "OSM Wasser",
+            "OSM Water",
             _srgb_hex_to_tuple(WATER_COLOR),
             roughness=0.14,
             pattern="water",
@@ -1226,7 +1225,7 @@ class MaterialLibrary:
 
     def waterway(self):
         return self.solid(
-            "OSM Wasserweg",
+            "OSM Waterway",
             _srgb_hex_to_tuple(WATERWAY_COLOR),
             roughness=0.16,
             pattern="water",
@@ -1234,7 +1233,7 @@ class MaterialLibrary:
 
     def rail(self):
         return self.solid(
-            "OSM Bahn",
+            "OSM Railway",
             _srgb_hex_to_tuple(RAIL_COLOR),
             roughness=0.8,
             metallic=0.1,
@@ -1244,7 +1243,7 @@ class MaterialLibrary:
 
     def barrier(self, barrier_type):
         label, hexcode, thickness, height = BARRIER_STYLES.get(
-            barrier_type, ("Mauer", "#9a958a", 0.35, 1.4)
+            barrier_type, ("Wall", "#9a958a", 0.35, 1.4)
         )
         if barrier_type == "hedge":
             pattern = "hedge"
@@ -1263,7 +1262,7 @@ class MaterialLibrary:
 
     def trunk(self):
         return self.solid(
-            "OSM Baumstamm",
+            "OSM Tree Trunk",
             _srgb_hex_to_tuple(TREE_TRUNK),
             roughness=0.95,
             pattern="bark",
@@ -1272,7 +1271,7 @@ class MaterialLibrary:
     def leaves(self, index):
         hexcode = TREE_LEAVES[index % len(TREE_LEAVES)]
         return self.solid(
-            "OSM Baumkrone " + str(index % len(TREE_LEAVES)),
+            "OSM Tree Crown " + str(index % len(TREE_LEAVES)),
             _srgb_hex_to_tuple(hexcode),
             roughness=0.9,
             pattern="foliage",
@@ -1281,7 +1280,7 @@ class MaterialLibrary:
 
     def ground(self):
         return self.solid(
-            "OSM Grundflaeche",
+            "OSM Ground",
             _srgb_hex_to_tuple(GROUND_COLOR),
             roughness=0.95,
             pattern="ground",

@@ -1,6 +1,6 @@
-"""Erzeugt aus den OSM-Daten detaillierte Blender-Geometrie.
+"""Builds detailed Blender geometry from OSM data.
 
-1 Blender-Einheit = 1 Meter. Alle Objekte landen in einer Collection.
+1 Blender unit = 1 metre. All objects go into one collection.
 """
 
 from __future__ import annotations
@@ -109,7 +109,7 @@ SUPPORTED_ROOFS = {"gabled", "gabled_row", "hipped", "half-hipped", "pyramidal",
 
 
 # ---------------------------------------------------------------------------
-# Mesh-Aufbau
+# Mesh building
 # ---------------------------------------------------------------------------
 
 
@@ -198,9 +198,9 @@ class MeshBuilder:
 
     @staticmethod
     def _add_box_uvs(mesh, overrides=None):
-        """Box-Projektion in Metern, damit Texturen ohne Verzerrung kacheln.
+        """Box projection in metres so textures tile without distortion.
 
-        Flaechen mit eigenen UVs (Waende: Meter entlang der Wand) behalten diese.
+        Faces with their own UVs (walls: metres along the wall) keep them.
         """
         if not mesh.polygons:
             return
@@ -242,7 +242,7 @@ def _polygon_triangles(outer, holes, z):
     except Exception:
         tris = []
     if not tris:
-        # Notfall: einfacher Faecher ohne Loecher
+        # Fallback: simple fan without holes
         outer_loop = loops[0]
         tris = [(0, i, i + 1) for i in range(1, len(outer_loop) - 1)]
         loops = [outer_loop]
@@ -250,7 +250,7 @@ def _polygon_triangles(outer, holes, z):
 
 
 def fill_polygon(builder, outer, holes, z, mat):
-    """Fuellt ein Polygon (mit Loechern) horizontal."""
+    """Fills a polygon (with holes) horizontally."""
     if len(outer) < 3:
         return 0
     loops, tris = _polygon_triangles(outer, holes, z)
@@ -270,11 +270,11 @@ def fill_polygon(builder, outer, holes, z, mat):
     return count
 
 
-WALL_MODULE = 3.0  # Fensterachsen im Material: Vielfache davon passen genau auf jede Wand
+WALL_MODULE = 3.0  # Window bays in the material: multiples of this fit every wall exactly
 
 
 def wall_u_length(length):
-    """Laenge einer Wand in UV-Metern, gerundet auf ganze Fensterachsen."""
+    """Wall length in UV metres, rounded to whole window bays."""
     return max(1, round(length / WALL_MODULE)) * WALL_MODULE
 
 
@@ -303,7 +303,7 @@ def add_wall_ring(builder, ring, z0, z1, mat):
 
 
 # ---------------------------------------------------------------------------
-# Gebaeude
+# Buildings
 # ---------------------------------------------------------------------------
 
 
@@ -357,7 +357,7 @@ def _building_parameters(tags, area_m2, options, seed):
     if roof_h is None and shape != "flat":
         angle = geo.parse_length(tags.get("roof:angle"), None)
         if angle:
-            # Breite des Gebaeudes grob aus der Flaeche ableiten
+            # Roughly derive the building width from its area
             half_width = max(1.5, min(12.0, math.sqrt(max(area_m2, 4.0)) / 2.0))
             roof_h = half_width * math.tan(math.radians(max(5.0, min(75.0, angle))))
         else:
@@ -471,7 +471,7 @@ def add_shaped_roof(builder, outer, holes, wall_top, roof_mat, facade_mat, shape
 
         collapsed = math.hypot(ra[0] - rb[0], ra[1] - rb[1]) < 1e-4
         if collapsed:
-            # Giebelseite: Dreieck aus Fassadenmaterial
+            # Gable end: triangle in facade material
             dx, dy = b[0] - a[0], b[1] - a[1]
             if builder.add_face([a_top, b_top, ra_top], facade_mat, orient=Vector((dy, -dx, 0.0))):
                 created += 1
@@ -485,7 +485,7 @@ def add_shaped_roof(builder, outer, holes, wall_top, roof_mat, facade_mat, shape
 
 
 class _Face:
-    """Lokales Fassadenkoordinatensystem: s entlang der Wand, d nach aussen."""
+    """Local facade frame: s along the wall, d pointing outwards."""
 
     def __init__(self, builder, a, u, n):
         self.b = builder
@@ -503,7 +503,7 @@ class _Face:
         return 1 if self.b.add_face(idxs, mat, orient=Vector((ox, oy, normal[1]))) else 0
 
     def box(self, s0, s1, z0, z1, d0, d1, mat, back=False):
-        """Quader vor der Wand; die Rueckseite (an der Wand) entfaellt meist."""
+        """Box in front of the wall; the back face (against the wall) is usually skipped."""
         c = 0
         c += self.quad([(s0, z0, d1), (s1, z0, d1), (s1, z1, d1), (s0, z1, d1)], mat, (0, 0, 1))
         c += self.quad([(s0, z1, d0), (s1, z1, d0), (s1, z1, d1), (s0, z1, d1)], mat, (0, 1, 0))
@@ -516,25 +516,25 @@ class _Face:
 
     def framed_opening(self, s, z0, w, h, frame_mat, fill_mat, frame=0.07, depth=0.07,
                        mullion=False, transom=False):
-        """Rahmen (vorstehend) mit eingesetzter Fuellung (Glas oder Tuerblatt)."""
+        """Protruding frame with an inset panel (glass or door leaf)."""
         hw = w * 0.5
         s0, s1, z1 = s - hw, s + hw, z0 + h
         i0, i1, iz0, iz1 = s0 + frame, s1 - frame, z0 + frame, z1 - frame
         c = 0
-        # Fuellung leicht vor der Wand
+        # Panel slightly in front of the wall
         c += self.quad([(i0, iz0, 0.015), (i1, iz0, 0.015), (i1, iz1, 0.015), (i0, iz1, 0.015)],
                        fill_mat, (0, 0, 1))
-        # Rahmen: Vorderseite als vier Streifen
+        # Frame: front face as four strips
         c += self.quad([(s0, z0, depth), (s1, z0, depth), (i1, iz0, depth), (i0, iz0, depth)], frame_mat, (0, 0, 1))
         c += self.quad([(i0, iz1, depth), (i1, iz1, depth), (s1, z1, depth), (s0, z1, depth)], frame_mat, (0, 0, 1))
         c += self.quad([(s0, z0, depth), (i0, iz0, depth), (i0, iz1, depth), (s0, z1, depth)], frame_mat, (0, 0, 1))
         c += self.quad([(i1, iz0, depth), (s1, z0, depth), (s1, z1, depth), (i1, iz1, depth)], frame_mat, (0, 0, 1))
-        # Innere Laibung des Rahmens
+        # Inner reveal of the frame
         c += self.quad([(i0, iz0, 0.015), (i1, iz0, 0.015), (i1, iz0, depth), (i0, iz0, depth)], frame_mat, (0, 1, 0))
         c += self.quad([(i0, iz1, 0.015), (i1, iz1, 0.015), (i1, iz1, depth), (i0, iz1, depth)], frame_mat, (0, -1, 0))
         c += self.quad([(i0, iz0, 0.015), (i0, iz1, 0.015), (i0, iz1, depth), (i0, iz0, depth)], frame_mat, (1, 0, 0))
         c += self.quad([(i1, iz0, 0.015), (i1, iz1, 0.015), (i1, iz1, depth), (i1, iz0, depth)], frame_mat, (-1, 0, 0))
-        # Aussenkanten
+        # Outer edges
         c += self.quad([(s0, z1, 0), (s1, z1, 0), (s1, z1, depth), (s0, z1, depth)], frame_mat, (0, 1, 0))
         c += self.quad([(s0, z0, 0), (s0, z1, 0), (s0, z1, depth), (s0, z0, depth)], frame_mat, (-1, 0, 0))
         c += self.quad([(s1, z0, 0), (s1, z1, 0), (s1, z1, depth), (s1, z0, depth)], frame_mat, (1, 0, 0))
@@ -554,7 +554,7 @@ def _plan_columns(usable, target_step, max_width):
 
 
 def _free_intervals(t0, t1, blocked):
-    """Teilt [t0, t1] an belegten Intervallen auf."""
+    """Splits [t0, t1] around occupied intervals."""
     out = []
     cur = t0
     for b0, b1 in sorted(blocked):
@@ -571,9 +571,9 @@ def _free_intervals(t0, t1, blocked):
 def add_facade(builder, matlib, outer, holes, base, wall_top, levels, seed, stats,
                entrances=(), front_edge=None, shopfront=False, facade_mat=None,
                ground_only=False, cornice=True):
-    """Fenster, Tueren, Schaufenster, Sockel und Gesimse auf allen Waenden.
+    """Windows, doors, shop windows, plinths and cornices on all walls.
 
-    ground_only: obere Fenster kommen aus dem Material (Fensterraster).
+    ground_only: upper windows come from the material (window grid).
     """
     wall_h = wall_top - base
     if wall_h < 2.2:
@@ -601,8 +601,8 @@ def add_facade(builder, matlib, outer, holes, base, wall_top, levels, seed, stat
     has_cornice = cornice and wall_h > 4.0
     has_band = levels >= 3 and on_ground
 
-    # Eingaenge sind in OSM meist Eckpunkte des Umrisses: jeder Eingang wird
-    # der laengsten Wand zugeordnet, an der er liegt.
+    # In OSM, entrances are usually outline vertices: each entrance is
+    # assigned to the longest wall it lies on.
     door_at = {}
     if on_ground:
         for ex, ey, main in entrances:
@@ -640,16 +640,16 @@ def add_facade(builder, matlib, outer, holes, base, wall_top, levels, seed, stat
             if length < 1.2:
                 continue
             u = (dx / length, dy / length)
-            n = (u[1], -u[0])  # zeigt bei CCW-Aussenring nach aussen
+            n = (u[1], -u[0])  # points outwards for a CCW outer ring
             f = _Face(builder, a, u, n)
 
-            # Gesimse ueber die Ecken verlaengern, damit keine Luecken entstehen
+            # Extend cornices past the corners so no gaps appear
             if has_cornice:
                 faces += f.box(-0.2, length + 0.2, wall_top - 0.32, wall_top - 0.02, 0.0, 0.2, sill, back=True)
             if has_band:
                 faces += f.box(-0.06, length + 0.06, base + floor_h - 0.08, base + floor_h + 0.08, 0.0, 0.06, sill)
 
-            # Belegte Bereiche im Erdgeschoss (Tueren, Schaufenster)
+            # Occupied ground-floor spans (doors, shop windows)
             blocked = []
             if on_ground and r == 0:
                 for t, dw, main in door_at.get(i, ()):
@@ -712,7 +712,7 @@ def add_facade(builder, matlib, outer, holes, base, wall_top, levels, seed, stat
 
 
 def _interior_points(outer, seed, count, clearance):
-    """Zufaellige Punkte im Grundriss mit Mindestabstand zum Rand (deterministisch)."""
+    """Random points inside the footprint with a minimum edge distance (deterministic)."""
     xs = [p[0] for p in outer]
     ys = [p[1] for p in outer]
     out = []
@@ -730,7 +730,7 @@ def _interior_points(outer, seed, count, clearance):
 
 
 def add_roof_details(builder, matlib, outer, top, wall_h, area, seed, curtain, region):
-    """Bruestung, Technik und (in New York) Wassertuerme auf Flachdaechern."""
+    """Parapets, rooftop equipment and (in New York) water towers on flat roofs."""
     if wall_h < 6.0 or area < 60.0:
         return
     cap = matlib.sill()
@@ -770,7 +770,7 @@ SHOP_BUILDINGS = {"retail", "commercial", "kiosk", "supermarket", "shop"}
 
 
 def _facade_context(ctx, tags, outer):
-    """Eingaenge, Ladenlokal und Strassenseite eines Gebaeudes bestimmen."""
+    """Determine a building's entrances, shop frontage and street side."""
     if not ctx:
         return [], False, None
     xs = [p[0] for p in outer]
@@ -806,8 +806,8 @@ def add_building(target, win_builder, matlib, options, tags, outer, holes, seed,
         return False
     outer = geo.ensure_ccw(outer)
     holes = [geo.ensure_cw(geo.clean_ring(h)) for h in (holes or []) if len(geo.clean_ring(h)) >= 3]
-    # Winziger, deterministischer Versatz pro Gebaeude: verhindert z-fighting,
-    # wenn sich Gebaeude und building:part exakt ueberlagern.
+    # Tiny deterministic offset per building: prevents z-fighting
+    # when a building and a building:part overlap exactly.
     jx = ((stable_hash(seed, "jx") % 1000) / 1000.0 - 0.5) * 0.05
     jy = ((stable_hash(seed, "jy") % 1000) / 1000.0 - 0.5) * 0.05
     if jx or jy:
@@ -869,7 +869,7 @@ def add_building(target, win_builder, matlib, options, tags, outer, holes, seed,
 
 
 # ---------------------------------------------------------------------------
-# Linien / Baender
+# Lines / ribbons
 # ---------------------------------------------------------------------------
 
 
@@ -888,12 +888,12 @@ def _dedupe_line(pts, closed=False, eps=0.05):
 
 
 # ---------------------------------------------------------------------------
-# Zuschneiden auf den Importbereich
+# Clipping to the import area
 # ---------------------------------------------------------------------------
 
 
 def _clip_polygon(ring, bounds):
-    """Sutherland-Hodgman gegen ein achsenparalleles Rechteck."""
+    """Sutherland-Hodgman against an axis-aligned rectangle."""
     if len(ring) < 3:
         return []
     minx, miny, maxx, maxy = bounds
@@ -948,7 +948,7 @@ def _inside_rect(p, bounds, eps=1e-6):
 
 
 def _clip_rings(outer, holes, bounds):
-    """Schneidet Aussenring und Loecher auf das Rechteck zu."""
+    """Clips the outer ring and holes to the rectangle."""
     outer = _clip_polygon(outer, bounds)
     if not outer:
         return None, []
@@ -961,7 +961,7 @@ def _clip_rings(outer, holes, bounds):
 
 
 def _footprint_key(ring):
-    """Grober Fingerabdruck eines Grundrisses zum Erkennen von Duplikaten."""
+    """Coarse footprint fingerprint for detecting duplicates."""
     if len(ring) < 3:
         return None
     xs = [p[0] for p in ring]
@@ -975,7 +975,7 @@ def _footprint_key(ring):
 
 
 def _clip_segment(a, b, bounds):
-    """Liang-Barsky; liefert (a', b') oder None."""
+    """Liang-Barsky; returns (a', b') or None."""
     minx, miny, maxx, maxy = bounds
     x0, y0 = a
     dx = b[0] - x0
@@ -1010,7 +1010,7 @@ def _clip_segment(a, b, bounds):
 
 
 def _clip_polyline(pts, bounds):
-    """Zerlegt eine Linie an der Rechteckgrenze in zusammenhaengende Teile."""
+    """Splits a line at the rectangle boundary into connected pieces."""
     result = []
     current = []
     for i in range(len(pts) - 1):
@@ -1035,7 +1035,7 @@ def _clip_polyline(pts, bounds):
 
 
 def clip_way(pts, closed, bounds, margin=6.0):
-    """Schneidet Wege auf den Bereich zu; gibt [(punkte, closed), ...] zurueck."""
+    """Clips ways to the area; returns [(points, closed), ...]."""
     if not pts:
         return []
     clip_bounds = (bounds[0] - margin, bounds[1] - margin, bounds[2] + margin, bounds[3] + margin)
@@ -1118,7 +1118,7 @@ def add_ribbon(builder, pts, width, mat, z, closed=False):
 
 
 # ---------------------------------------------------------------------------
-# Flaechen, Wasser, Strassen, Baeume
+# Areas, water, roads, trees
 # ---------------------------------------------------------------------------
 
 
@@ -1138,7 +1138,7 @@ MARK_HIGHWAYS = {
 
 
 def _offset_polyline(pts, distance):
-    """Versetzt eine offene Linie seitlich (Miter-Joins)."""
+    """Offsets an open line sideways (miter joins)."""
     pts = _dedupe_line(pts, False)
     n = len(pts)
     if n < 2:
@@ -1204,7 +1204,7 @@ def _add_curb(builder, pts, z0, z1, mat, side):
 
 
 def _sidewalk_width(tags, width, closed):
-    """Breite des Gehwegs neben einer Strasse (0 = keiner)."""
+    """Sidewalk width next to a road (0 = none)."""
     hw = tags.get("highway")
     if hw not in SIDEWALK_HIGHWAYS or closed or width < 4.0:
         return 0.0
@@ -1472,8 +1472,8 @@ def add_tree(builder, matlib, tags, pos, seed, stats, detail=2):
     canopy_r = (2.0 + (stable_hash(seed, "r") % 60) / 100.0) * scale
     _trunk(builder, trunk_mat, x, y, 0.22 * scale, 0.13 * scale, trunk_h + canopy_r * 0.6)
 
-    # Krone aus vielen kleinen, verformten Blattbuescheln: unregelmaessige,
-    # luftige Silhouette statt einer glatten Kugel
+    # Crown made of many small, deformed leaf clusters: an irregular,
+    # airy silhouette instead of a smooth sphere
     verts, faces = _sphere_template(detail)
     clumps = 9 + stable_hash(seed, "n") % 5
     centre_z = trunk_h + canopy_r * 0.9
@@ -1497,7 +1497,7 @@ def add_tree(builder, matlib, tags, pos, seed, stats, detail=2):
 
 
 # ---------------------------------------------------------------------------
-# Gesamtaufbau
+# Full scene build
 # ---------------------------------------------------------------------------
 
 
@@ -1527,10 +1527,10 @@ def build(dataset, options, collection, area_polygon):
         ys = [p[1] for p in area_polygon]
         bounds = (min(xs), min(ys), max(xs), max(ys))
 
-    # Grundflaeche: etwas groesser als der Bereich, damit angeschnittene
-    # Strassen und Gebaeude nicht ueber einer Luecke schweben.
+    # Ground plane: slightly larger than the area so clipped roads
+    # and buildings do not float over a gap.
     if options.get("ground", True) and bounds is not None:
-        ground = _new_builder("OSM Grundflaeche")
+        ground = _new_builder("OSM Ground")
         pad = 12.0
         ring = geo.ensure_ccw([
             (bounds[0] - pad, bounds[1] - pad),
@@ -1542,9 +1542,9 @@ def build(dataset, options, collection, area_polygon):
             if ground.to_object(collection):
                 stats["objects"] += 1
 
-    # Landnutzung / Freizeitflaechen
+    # Land use / leisure areas
     if options.get("areas", True):
-        builder = _new_builder("OSM Landnutzung")
+        builder = _new_builder("OSM Land Use")
         for tags, outer, holes, oid in dataset.iter_area_polygons():
             if bounds is not None:
                 outer = _clip_polygon(outer, bounds)
@@ -1557,9 +1557,9 @@ def build(dataset, options, collection, area_polygon):
         if builder.to_object(collection):
             stats["objects"] += 1
 
-    # Wasserflaechen und -wege
+    # Water areas and waterways
     if options.get("water", True):
-        water = _new_builder("OSM Wasserflaechen")
+        water = _new_builder("OSM Water Areas")
         for tags, outer, holes, oid in dataset.iter_water_areas():
             if bounds is not None:
                 outer = _clip_polygon(outer, bounds)
@@ -1572,7 +1572,7 @@ def build(dataset, options, collection, area_polygon):
         if water.to_object(collection):
             stats["objects"] += 1
 
-        waterway = _new_builder("OSM Wasserwege")
+        waterway = _new_builder("OSM Waterways")
         for tags, pts, closed, oid in dataset.iter_waterways():
             seed = stable_hash(oid, "waterway")
             parts = clip_way(pts, closed, bounds) if bounds is not None else [(pts, closed)]
@@ -1585,11 +1585,11 @@ def build(dataset, options, collection, area_polygon):
         if waterway.to_object(collection):
             stats["objects"] += 1
 
-    # Strassen (Fahrbahn, Gehwege und Markierungen getrennt)
+    # Roads (carriageway, sidewalks and markings separate)
     if options.get("roads", True):
-        roads = _new_builder("OSM Strassen")
-        sidewalks = _new_builder("OSM Gehwege")
-        markings = _new_builder("OSM Markierungen")
+        roads = _new_builder("OSM Roads")
+        sidewalks = _new_builder("OSM Sidewalks")
+        markings = _new_builder("OSM Road Markings")
         for tags, pts, closed, oid in dataset.iter_roads():
             seed = stable_hash(oid, "road")
             parts = clip_way(pts, closed, bounds) if bounds is not None else [(pts, closed)]
@@ -1606,9 +1606,9 @@ def build(dataset, options, collection, area_polygon):
             if builder.to_object(collection):
                 stats["objects"] += 1
 
-    # Bahnen
+    # Railways
     if options.get("railways", True):
-        rails = _new_builder("OSM Bahnen")
+        rails = _new_builder("OSM Railways")
         for tags, pts, closed, oid in dataset.iter_railways():
             seed = stable_hash(oid, "rail")
             parts = clip_way(pts, closed, bounds) if bounds is not None else [(pts, closed)]
@@ -1621,7 +1621,7 @@ def build(dataset, options, collection, area_polygon):
         if rails.to_object(collection):
             stats["objects"] += 1
 
-    # Strassenindex, Eingaenge und Laeden fuer Fassaden und Stadtmoebel
+    # Road index, entrances and shops for facades and street furniture
     roads_index = furniture.RoadIndex()
     for tags, pts, closed, _oid in dataset.iter_roads():
         z = _road_z(tags)
@@ -1636,11 +1636,11 @@ def build(dataset, options, collection, area_polygon):
     ctx["roads"] = roads_index
     ctx["region"] = furniture.region_of(dataset.proj.lat0, dataset.proj.lon0)
 
-    # Gebaeude
+    # Buildings
     if options.get("buildings", True):
         features = list(dataset.iter_buildings())
-        # Ein building:part, das exakt auf einem Gebaeude-Umriss liegt, wird
-        # nicht zusaetzlich gebaut (sonst z-fighting an Waenden und Daechern).
+        # A building:part that exactly matches a building outline is not
+        # built again (otherwise z-fighting on walls and roofs).
         outlines = set()
         for tags, outer, holes, oid in features:
             if not tags.get("building:part"):
@@ -1650,7 +1650,7 @@ def build(dataset, options, collection, area_polygon):
             if not f[0].get("building:part") or _footprint_key(f[1]) not in outlines
         ]
 
-        windows = _new_builder("OSM Fassadendetails")
+        windows = _new_builder("OSM Facade Details")
         if options.get("separate_buildings", False):
             for tags, outer, holes, oid in features:
                 if bounds is not None:
@@ -1658,12 +1658,12 @@ def build(dataset, options, collection, area_polygon):
                     if not outer:
                         continue
                 seed = stable_hash(oid, tags.get("name"), "building")
-                one = _new_builder("OSM Gebaeude " + str(oid))
+                one = _new_builder("OSM Building " + str(oid))
                 if add_building(one, windows, matlib, options, tags, outer, holes, seed, stats, ctx):
                     if one.to_object(collection):
                         stats["objects"] += 1
         else:
-            buildings = _new_builder("OSM Gebaeude")
+            buildings = _new_builder("OSM Buildings")
             for tags, outer, holes, oid in features:
                 if bounds is not None:
                     outer, holes = _clip_rings(outer, holes, bounds)
@@ -1676,9 +1676,9 @@ def build(dataset, options, collection, area_polygon):
         if windows.to_object(collection):
             stats["objects"] += 1
 
-    # Mauern, Zaeune, Hecken
+    # Walls, fences, hedges
     if options.get("barriers", True):
-        barriers = _new_builder("OSM Mauern und Hecken")
+        barriers = _new_builder("OSM Walls and Hedges")
         for tags, pts, oid in dataset.iter_barriers():
             seed = stable_hash(oid, tags.get("barrier"))
             parts = clip_way(pts, False, bounds, margin=2.0) if bounds is not None else [(pts, False)]
@@ -1691,11 +1691,11 @@ def build(dataset, options, collection, area_polygon):
         if barriers.to_object(collection):
             stats["objects"] += 1
 
-    # Baeume
+    # Trees
     if options.get("trees", True):
-        trees = _new_builder("OSM Baeume", smooth=True)
+        trees = _new_builder("OSM Trees", smooth=True)
         tree_list = list(dataset.iter_trees())
-        detail = 2 if len(tree_list) <= 1500 else 1  # 1 = Ikosaeder (20 Flaechen), nur bei sehr vielen Baeumen
+        detail = 2 if len(tree_list) <= 1500 else 1  # 1 = icosahedron (20 faces), only for very many trees
         for tags, pos, nid in tree_list:
             if bounds is not None and not _inside_rect(pos, bounds, eps=1.0):
                 continue
@@ -1704,9 +1704,9 @@ def build(dataset, options, collection, area_polygon):
         if trees.to_object(collection):
             stats["objects"] += 1
 
-    # Stadtmoebel
+    # Street furniture
     if options.get("furniture", True) and ctx["items"]:
-        street = _new_builder("OSM Stadtmoebel")
+        street = _new_builder("OSM Street Furniture")
         furniture.build_furniture(street, matlib, ctx["items"], roads_index, stats, ctx["region"])
         if street.to_object(collection):
             stats["objects"] += 1

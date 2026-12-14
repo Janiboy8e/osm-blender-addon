@@ -1,4 +1,4 @@
-"""Aufbereitung der Overpass-Daten fuer den Geometrie-Bau."""
+"""Prepares Overpass data for geometry building."""
 
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ class Dataset:
         lat0, lon0 = bbox_center(points)
         return cls(nodes, node_tags, ways, relations, lon0, lat0)
 
-    # -- Geometrie ---------------------------------------------------------
+    # -- Geometry ----------------------------------------------------------
 
     def xy(self, node_id):
         cached = self._xy.get(node_id)
@@ -132,7 +132,7 @@ class Dataset:
         return pts
 
     def _assemble_rings(self, way_ids):
-        """Setzt einzelne Ways zu geschlossenen Ringen (Node-IDs) zusammen."""
+        """Joins individual ways into closed rings (node IDs)."""
         segments = []
         for wid in way_ids:
             way = self.ways.get(wid)
@@ -198,8 +198,8 @@ class Dataset:
             if len(ring) >= 3:
                 inner_rings.append(ring)
 
-        # Manchmal fehlen Rollen oder sind falsch: verschachtelte Aussenringe
-        # werden zu Loechern.
+        # Roles are sometimes missing or wrong: nested outer rings
+        # become holes.
         if len(outer_rings) > 1:
             moved = []
             keep = []
@@ -227,7 +227,7 @@ class Dataset:
             result.append((outer, holes))
         return result
 
-    # -- Feature-Iteratoren ------------------------------------------------
+    # -- Feature iterators ------------------------------------------------
 
     def _relation_is_polygon(self, rel):
         typ = (rel.get("tags") or {}).get("type")

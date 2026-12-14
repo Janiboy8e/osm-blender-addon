@@ -1,4 +1,4 @@
-"""Import-Ablauf: Overpass im Hintergrund laden, dann Geometrie aufbauen."""
+"""Import flow: download from Overpass in the background, then build geometry."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def _redraw():
 
 
 def get_area_points(settings):
-    """Ermittelt die Import-Flaeche aus Polygondaten oder BBox."""
+    """Determines the import area from polygon data or the BBox."""
     text = (settings.bbox_text or "").strip()
     if settings.area_source == "bbox" and text:
         bb = parse_bbox(text)
@@ -61,7 +61,7 @@ def get_area_points(settings):
                     lat, lon = float(item[0]), float(item[1])
                     if -90 <= lat <= 90 and -180 <= lon <= 180:
                         pts.append((lat, lon))
-            # Duplikate am Ende entfernen
+            # Remove duplicates at the end
             cleaned = []
             for p in pts:
                 if not cleaned or abs(cleaned[-1][0] - p[0]) > 1e-9 or abs(cleaned[-1][1] - p[1]) > 1e-9:
@@ -92,7 +92,7 @@ class ImportJob:
         self.error = None
         self.done = False
         self.started = time.time()
-        self.phase = "Lade OSM-Daten ..."
+        self.phase = "Loading OSM data ..."
         self.thread = threading.Thread(target=self._download, name="OSM-Download", daemon=True)
 
     def start(self):
@@ -130,7 +130,7 @@ def _collect_options(settings):
 
 
 def start_import(context=None, points=None):
-    """Startet Download + Aufbau. Rueckgabe: True wenn gestartet."""
+    """Starts download + build. Returns True if started."""
     global _job
     if context is None:
         context = bpy.context
@@ -142,23 +142,23 @@ def start_import(context=None, points=None):
     settings = scene.osm
 
     if _job is not None:
-        settings.status = "Es läuft bereits ein Import. Bitte warten ..."
+        settings.status = "An import is already running. Please wait ..."
         _redraw()
         return False
 
     pts = list(points) if points else get_area_points(settings)
     if len(pts) < 3:
-        settings.status = "Fehler: Bitte zuerst einen Bereich auf der Karte zeichnen oder eine BBox eingeben."
+        settings.status = "Error: Please draw an area on the map or enter a BBox first."
         _redraw()
         return False
 
     area = polygon_area_m2(pts)
     if area > MAX_AREA_M2:
-        settings.status = "Fehler: Der Bereich ist zu groß (maximal 20 km²)."
+        settings.status = "Error: The area is too large (max. 20 km²)."
         _redraw()
         return False
     if area < 4.0:
-        settings.status = "Fehler: Der Bereich ist zu klein."
+        settings.status = "Error: The area is too small."
         _redraw()
         return False
 
@@ -173,13 +173,13 @@ def start_import(context=None, points=None):
     _job = job
 
     if bpy.app.background:
-        settings.status = "Lade OSM-Daten ..."
+        settings.status = "Loading OSM data ..."
         try:
             job.payload = overpass.fetch_area(pts, bbox)
             job.done = True
             _build(job)
         except Exception as exc:  # noqa: BLE001
-            settings.status = "Fehler: " + str(exc)
+            settings.status = "Error: " + str(exc)
         finally:
             _job = None
         return True
@@ -187,7 +187,7 @@ def start_import(context=None, points=None):
     job.start()
     if not bpy.app.timers.is_registered(_tick):
         bpy.app.timers.register(_tick, first_interval=0.25)
-    settings.status = "Lade OSM-Daten ... (0 s)"
+    settings.status = "Loading OSM data ... (0 s)"
     _redraw()
     return True
 
@@ -209,7 +209,7 @@ def _tick():
     if job.error:
         settings = _settings_from_job(job)
         if settings is not None:
-            settings.status = "Fehler: " + job.error
+            settings.status = "Error: " + job.error
         _redraw()
         return None
 
@@ -219,7 +219,7 @@ def _tick():
         traceback.print_exc()
         settings = _settings_from_job(job)
         if settings is not None:
-            settings.status = "Fehler beim Aufbau: " + str(exc)
+            settings.status = "Error while building: " + str(exc)
     _redraw()
     return None
 
@@ -227,26 +227,26 @@ def _tick():
 def _summary(stats):
     parts = []
     if stats.get("buildings"):
-        parts.append("{} Gebäude".format(stats["buildings"]))
+        parts.append("{} buildings".format(stats["buildings"]))
     if stats.get("roads"):
-        parts.append("{} Straßen".format(stats["roads"]))
+        parts.append("{} roads".format(stats["roads"]))
     if stats.get("areas"):
-        parts.append("{} Flächen".format(stats["areas"]))
+        parts.append("{} areas".format(stats["areas"]))
     if stats.get("water") or stats.get("waterways"):
-        parts.append("{} Gewässer".format(stats.get("water", 0) + stats.get("waterways", 0)))
+        parts.append("{} water features".format(stats.get("water", 0) + stats.get("waterways", 0)))
     if stats.get("trees"):
-        parts.append("{} Bäume".format(stats["trees"]))
+        parts.append("{} trees".format(stats["trees"]))
     if stats.get("railways"):
-        parts.append("{} Bahnen".format(stats["railways"]))
+        parts.append("{} railways".format(stats["railways"]))
     if stats.get("barriers"):
-        parts.append("{} Mauern".format(stats["barriers"]))
+        parts.append("{} walls".format(stats["barriers"]))
     if stats.get("furniture"):
-        parts.append("{} Stadtmöbel".format(stats["furniture"]))
+        parts.append("{} street furniture".format(stats["furniture"]))
     if not parts:
-        return "Fertig – keine Objekte im Bereich gefunden."
-    text = "Fertig: " + ", ".join(parts) + "."
+        return "Done – no objects found in the area."
+    text = "Done: " + ", ".join(parts) + "."
     if stats.get("windows"):
-        text += " {} Fenster.".format(stats["windows"])
+        text += " {} windows.".format(stats["windows"])
     return text
 
 
@@ -279,12 +279,12 @@ def _build(job):
     if scene is None:
         return
     settings = scene.osm
-    settings.status = "Baue Szene ..."
+    settings.status = "Building scene ..."
     _redraw()
 
     dataset = Dataset.from_payload(job.payload, job.points)
     if not dataset.nodes:
-        settings.status = "Fertig – keine Geometrie erhalten."
+        settings.status = "Done – no geometry received."
         return
 
     if job.options.get("replace_previous", True):
@@ -301,7 +301,7 @@ def _build(job):
             bpy.data.collections.remove(collection)
         except Exception:
             pass
-        settings.status = "Fertig – keine Objekte im Bereich gefunden."
+        settings.status = "Done – no objects found in the area."
         return
 
     try:

@@ -1,7 +1,7 @@
-"""Kleiner lokaler HTTP-Server für die Zeichenkarte.
+"""Small local HTTP server for the drawing map.
 
-Der Server laeuft nur auf 127.0.0.1, liefert die Karte aus und nimmt die
-gezeichnete Fläche per POST entgegen.
+The server only listens on 127.0.0.1, serves the map and receives the
+drawn area via POST.
 """
 
 from __future__ import annotations
@@ -36,8 +36,8 @@ def _clean_points(raw):
             return None
         if not (-90.0 <= lat <= 90.0 and abs(lon) < 100000.0):
             return None
-        # Die Karte kann seitlich ueber die Weltkopien hinaus verschoben werden
-        # (z. B. New York als 286 statt -74 Grad): auf -180..180 zurueckrechnen.
+        # The map can be panned sideways past the world copies
+        # (e.g. New York as 286 instead of -74 degrees): wrap back to -180..180.
         lon = ((lon + 180.0) % 360.0) - 180.0
         if pts:
             if abs(pts[-1][0] - lat) < 1e-9 and abs(pts[-1][1] - lon) < 1e-9:
@@ -83,7 +83,7 @@ class _Handler(BaseHTTPRequestHandler):
         elif path == "/favicon.ico":
             self._send(204, "image/x-icon", b"")
         else:
-            self._send(404, "text/plain; charset=utf-8", "Nicht gefunden")
+            self._send(404, "text/plain; charset=utf-8", "Not found")
 
     def do_POST(self):
         path = urllib.parse.urlsplit(self.path).path
@@ -92,20 +92,20 @@ class _Handler(BaseHTTPRequestHandler):
         except Exception:
             length = 0
         if length <= 0 or length > 2_000_000:
-            self._json(413, {"ok": False, "error": "Ungueltige Anfrage"})
+            self._json(413, {"ok": False, "error": "Invalid request"})
             return
         try:
             body = self.rfile.read(length)
             data = json.loads(body.decode("utf-8"))
         except Exception:
-            self._json(400, {"ok": False, "error": "Ungueltiges JSON"})
+            self._json(400, {"ok": False, "error": "Invalid JSON"})
             return
 
         q = getattr(self.server, "osm_queue", None)
         if path == "/area":
             points = _clean_points(data.get("points"))
             if points is None:
-                self._json(400, {"ok": False, "error": "Ungueltige Flaeche"})
+                self._json(400, {"ok": False, "error": "Invalid area"})
                 return
             if q is not None:
                 q.put({"action": "area", "points": [[p[0], p[1]] for p in points]})
@@ -115,7 +115,7 @@ class _Handler(BaseHTTPRequestHandler):
                 q.put({"action": "cancel"})
             self._json(200, {"ok": True})
         else:
-            self._json(404, {"ok": False, "error": "Nicht gefunden"})
+            self._json(404, {"ok": False, "error": "Not found"})
 
 
 class MapServer:

@@ -1,4 +1,4 @@
-"""Vorschau: Sonne, Himmel, Kamera und Rendering fuer den OSM-Import."""
+"""Preview: sun, sky, camera and rendering for the OSM import."""
 
 from __future__ import annotations
 
@@ -8,13 +8,13 @@ import os
 import bpy
 from mathutils import Vector
 
-COLLECTION_NAME = "OSM Vorschau"
-SUN_NAME = "OSM Sonne"
-CAMERA_NAME = "OSM Kamera"
-WORLD_NAME = "OSM Vorschau Himmel"
-HAZE_NAME = "OSM Dunst"
+COLLECTION_NAME = "OSM Preview"
+SUN_NAME = "OSM Sun"
+CAMERA_NAME = "OSM Camera"
+WORLD_NAME = "OSM Preview Sky"
+HAZE_NAME = "OSM Haze"
 
-# Blickrichtung der Vorschaukamera (von rechts vorn oben).
+# View direction of the preview camera (from front right, above).
 VIEW_DIRECTION = Vector((0.7, -1.0, 0.5))
 
 
@@ -28,7 +28,7 @@ def _osm_meshes():
 
 
 def world_bounds(objects):
-    """Weltkoordinaten-Bounding-Box ueber alle Objekte."""
+    """World-space bounding box over all objects."""
     bpy.context.view_layer.update()
     low = Vector((float("inf"),) * 3)
     high = Vector((float("-inf"),) * 3)
@@ -73,7 +73,7 @@ def _new_collection(scene):
 
 
 def _make_world(scene, sun=None, size=500.0):
-    """Physikalischer Himmel (Nishita) plus leichter Dunst fuer Tiefenwirkung."""
+    """Physical sky (Nishita) plus light haze for depth."""
     world = bpy.data.worlds.get(WORLD_NAME)
     if world is None:
         world = bpy.data.worlds.new(WORLD_NAME)
@@ -86,11 +86,11 @@ def _make_world(scene, sun=None, size=500.0):
     try:
         sky = nodes.new("ShaderNodeTexSky")
         types = [e.identifier for e in sky.bl_rna.properties["sky_type"].enum_items]
-        # Blender 5: MULTIPLE_SCATTERING, davor NISHITA
+        # Blender 5: MULTIPLE_SCATTERING, earlier NISHITA
         sky.sky_type = next(t for t in ("MULTIPLE_SCATTERING", "NISHITA") if t in types)
         sky.sun_disc = False
         if sun is not None:
-            # Himmel passend zur Sonnenlampe ausrichten
+            # Align the sky with the sun lamp
             to_sun = sun.matrix_world.to_quaternion() @ Vector((0.0, 0.0, 1.0))
             sky.sun_elevation = math.asin(max(-1.0, min(1.0, to_sun.z)))
             sky.sun_rotation = math.atan2(to_sun.x, to_sun.y)
@@ -107,8 +107,8 @@ def _make_world(scene, sun=None, size=500.0):
 
 
 def _make_haze(collection, low, high, size):
-    """Dunst als begrenzter Volumenkoerper (ein Weltvolumen wuerde in EEVEE den
-    Himmel verschlucken). Sichtweite skaliert mit der Szenengroesse."""
+    """Haze as a bounded volume (a world volume would swallow the sky in
+    EEVEE). Visibility scales with the scene size."""
     margin = size * 0.6
     lo = Vector((low.x - margin, low.y - margin, low.z - 1.0))
     hi = Vector((high.x + margin, high.y + margin, high.z + size * 0.4))
@@ -139,7 +139,7 @@ def _make_haze(collection, low, high, size):
 
 def _set_engine(scene):
     if bpy.app.background:
-        # Im Hintergrundmodus ist Cycles CPU zuverlaessig verfuegbar.
+        # In background mode Cycles CPU is reliably available.
         candidates = ("CYCLES", "BLENDER_EEVEE", "BLENDER_EEVEE_NEXT")
     else:
         candidates = ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT", "CYCLES")
@@ -175,7 +175,7 @@ def _set_engine(scene):
 
 
 def _material_preview(context):
-    """Schaltet sichtbare 3D-Ansichten auf Materialvorschau (Texturen sichtbar)."""
+    """Switches visible 3D views to material preview (textures visible)."""
     try:
         screen = context.screen
         if screen is None:
@@ -191,33 +191,33 @@ def _material_preview(context):
 
 
 def remove_preview(scene):
-    """Entfernt Sonne, Kamera und die Vorschau-Collection wieder."""
+    """Removes the sun, camera and preview collection."""
     _remove_old(scene)
 
 
 def default_render_path(context):
-    """Sinnvoller Speicherort fuer das Vorschaubild."""
+    """Sensible save location for the preview image."""
     try:
         blend = bpy.data.filepath
         if blend:
             folder = os.path.dirname(blend)
         else:
             folder = bpy.app.tempdir or os.path.expanduser("~")
-        return os.path.join(folder, "OSM Vorschau.png")
+        return os.path.join(folder, "OSM Preview.png")
     except Exception:
         return ""
 
 
 def setup_preview(context):
-    """Richtet Beleuchtung, Himmel, Kamera und Renderoptionen ein."""
+    """Sets up lighting, sky, camera and render options."""
     scene = context.scene
     meshes = _osm_meshes()
     if not meshes:
-        return False, "Kein OSM-Import gefunden. Bitte zuerst einen Bereich importieren."
+        return False, "No OSM import found. Please import an area first."
 
     bounds = world_bounds(meshes)
     if bounds is None:
-        return False, "Die importierten Objekte enthalten keine Geometrie."
+        return False, "The imported objects contain no geometry."
     low, high = bounds
     center = (low + high) * 0.5
     size = max(high.x - low.x, high.y - low.y, 8.0)
@@ -226,7 +226,7 @@ def setup_preview(context):
     _remove_old(scene)
     collection = _new_collection(scene)
 
-    # Sonne
+    # Sun
     sun_data = bpy.data.lights.new(SUN_NAME, type="SUN")
     sun_data.energy = 4.5
     sun_data.angle = math.radians(3.0)
@@ -235,7 +235,7 @@ def setup_preview(context):
     collection.objects.link(sun)
     sun.rotation_euler = (math.radians(50), math.radians(5), math.radians(40))
 
-    # Himmel
+    # Sky
     bpy.context.view_layer.update()
     _make_world(scene, sun, size)
     _make_haze(collection, low, high, size)
@@ -245,7 +245,7 @@ def setup_preview(context):
     except Exception:
         pass
 
-    # Kamera
+    # Camera
     camera_data = bpy.data.cameras.new(CAMERA_NAME)
     camera_data.lens = 35.0
     camera_data.clip_start = 0.5
@@ -260,7 +260,7 @@ def setup_preview(context):
     camera.rotation_euler = (target - location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = camera
 
-    # Renderoptionen
+    # Render options
     _set_engine(scene)
     scene.render.resolution_x = 1600
     scene.render.resolution_y = 1200
@@ -274,6 +274,6 @@ def setup_preview(context):
     _material_preview(context)
 
     return True, (
-        "Vorschau eingerichtet: Sonne, Himmel und Kamera sind fertig. "
-        "F12 rendert das Bild, Alt+S speichert es im Renderfenster."
+        "Preview ready: sun, sky and camera are set up. "
+        "F12 renders the image, Alt+S saves it in the render window."
     )

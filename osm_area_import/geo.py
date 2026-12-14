@@ -1,7 +1,7 @@
-"""Geometrie-, Farb- und Tag-Hilfsfunktionen fuer den OSM-Import.
+"""Geometry, colour and tag helpers for the OSM import.
 
-Alle Koordinaten in diesem Modul sind entweder (lat, lon) in Grad oder
-(x, y) in Metern im lokalen Projektionssystem.
+All coordinates in this module are either (lat, lon) in degrees or
+(x, y) in metres in the local projection.
 """
 
 from __future__ import annotations
@@ -14,12 +14,12 @@ M_PER_DEG_LAT = 110574.0
 M_PER_DEG_LON = 111320.0
 
 # ---------------------------------------------------------------------------
-# Grundlegende Geometrie
+# Basic geometry
 # ---------------------------------------------------------------------------
 
 
 def haversine_m(lat1, lon1, lat2, lon2):
-    """Entfernung zweier WGS84-Punkte in Metern."""
+    """Distance between two WGS84 points in metres."""
     r = 6371008.8
     p1, p2 = math.radians(lat1), math.radians(lat2)
     dp = p2 - p1
@@ -29,7 +29,7 @@ def haversine_m(lat1, lon1, lat2, lon2):
 
 
 def bbox_of(points):
-    """(south, west, north, east) fuer [(lat, lon), ...]."""
+    """(south, west, north, east) for [(lat, lon), ...]."""
     lats = [p[0] for p in points]
     lons = [p[1] for p in points]
     return min(lats), min(lons), max(lats), max(lons)
@@ -49,7 +49,7 @@ def bbox_size_m(points):
 
 
 def polygon_area_m2(points):
-    """Flaecheninhalt eines Lat/Lon-Polygons in Quadratmetern."""
+    """Area of a lat/lon polygon in square metres."""
     if len(points) < 3:
         return 0.0
     lat0 = sum(p[0] for p in points) / len(points)
@@ -60,7 +60,7 @@ def polygon_area_m2(points):
 
 
 def signed_area_xy(points):
-    """Vorzeichenbehaftete Flaeche; positiv = gegen den Uhrzeigersinn."""
+    """Signed area; positive = counter-clockwise."""
     n = len(points)
     if n < 3:
         return 0.0
@@ -73,7 +73,7 @@ def signed_area_xy(points):
 
 
 def clean_ring(points, eps=0.01):
-    """Entfernt aufeinanderfolgende Duplikate und die schliessende Wiederholung."""
+    """Removes consecutive duplicates and the closing repeat."""
     if not points:
         return []
     out = [points[0]]
@@ -96,7 +96,7 @@ def ensure_cw(points):
 
 
 def point_in_polygon(x, y, ring):
-    """Ray-Casting (Rand zaehlt als innen)."""
+    """Ray casting (boundary counts as inside)."""
     inside = False
     n = len(ring)
     if n < 3:
@@ -132,14 +132,14 @@ def ring_centroid(ring):
 
 
 # ---------------------------------------------------------------------------
-# Tag-Parser
+# Tag parsers
 # ---------------------------------------------------------------------------
 
 _LENGTH_RE = re.compile(r"(-?\d+(?:[.,]\d+)?)")
 
 
 def parse_length(value, default=None):
-    """Parst OSM-Laengen wie '12', '12 m', '40 ft' oder 12'6\" in Meter."""
+    """Parses OSM lengths like '12', '12 m', '40 ft' or 12'6\" into metres."""
     if value is None:
         return default
     if isinstance(value, (int, float)):
@@ -151,7 +151,7 @@ def parse_length(value, default=None):
     if not s:
         return default
 
-    # Fuss/Zoll, z. B. 12'6"
+    # Feet/inches, e.g. 12'6"
     m = re.match(r"^(\d+(?:\.\d+)?)\s*'\s*(\d+(?:\.\d+)?)?\s*\"?$", s)
     if m:
         return float(m.group(1)) * 0.3048 + float(m.group(2) or 0) * 0.0254
@@ -164,7 +164,7 @@ def parse_length(value, default=None):
     if m:
         return float(m.group(1))
 
-    # Notfalls die erste Zahl im Text nehmen (z. B. "12 m - 15 m").
+    # Fallback: take the first number in the text (e.g. "12 m - 15 m").
     m = _LENGTH_RE.search(s)
     if m:
         try:
@@ -210,7 +210,7 @@ def _srgb_to_linear(c):
 
 
 def srgb_tuple(r, g, b, alpha=1.0):
-    """Wandelt 0..1-sRGB in lineare Blender-Farbwerte."""
+    """Converts 0..1 sRGB to linear Blender colour values."""
     return (
         _srgb_to_linear(max(0.0, min(1.0, r))),
         _srgb_to_linear(max(0.0, min(1.0, g))),
@@ -242,7 +242,7 @@ def hex_to_rgba(value, alpha=1.0):
 
 
 def parse_color(value, alpha=1.0):
-    """Parst '#rrggbb', 'rgb(...)' und gaengige Farbnamen. Linear RGBA."""
+    """Parses '#rrggbb', 'rgb(...)' and common colour names. Linear RGBA."""
     if not value:
         return None
     s = str(value).strip().lower()
@@ -261,7 +261,7 @@ def parse_color(value, alpha=1.0):
 
 
 def stable_hash(*parts):
-    """Stabiler, plattformunabhaengiger Hash."""
+    """Stable, platform-independent hash."""
     text = "|".join(str(p) for p in parts)
     return int(zlib.crc32(text.encode("utf-8")) & 0xFFFFFFFF)
 
@@ -271,29 +271,29 @@ def fmt_m(value, digits=0):
 
 
 def format_area_info(points):
-    """Deutscher Info-Text fuer die Seitenleiste."""
+    """Info text for the sidebar."""
     if len(points) < 3:
-        return "Noch kein Bereich gewaehlt"
+        return "No area selected yet"
     w, h = bbox_size_m(points)
     area = polygon_area_m2(points)
     if area >= 1_000_000:
-        a = "{:.2f} km²".format(area / 1_000_000).replace(".", ",")
+        a = "{:.2f} km²".format(area / 1_000_000)
     else:
         a = "{:.0f} m²".format(area)
-    return "{:.1f} × {:.1f} m · {}".format(w, h, a).replace(".", ",")
+    return "{:.1f} × {:.1f} m · {}".format(w, h, a)
 
 
 # ---------------------------------------------------------------------------
-# BBox / OSM-Link parsen
+# Parse BBox / OSM link
 # ---------------------------------------------------------------------------
 
 _NUM = r"(-?\d+(?:[.,]\d+)?)"
 
 
 def parse_bbox(text):
-    """Akzeptiert 'S,W,N,E', OSM-Export-URLs und #map=z/lat/lon.
+    """Accepts 'S,W,N,E', OSM export URLs and #map=z/lat/lon.
 
-    Rueckgabe: (south, west, north, east) oder None.
+    Returns: (south, west, north, east) or None.
     """
     if not text:
         return None
@@ -301,7 +301,7 @@ def parse_bbox(text):
     if not s:
         return None
 
-    # OSM-URL mit bbox=left,bottom,right,top (lon/lat)
+    # OSM URL with bbox=left,bottom,right,top (lon/lat)
     m = re.search(r"bbox=([^&]+)", s)
     if m:
         try:
@@ -312,7 +312,7 @@ def parse_bbox(text):
         except Exception:
             pass
 
-    # OSM-URL #map=zoom/lat/lon
+    # OSM URL #map=zoom/lat/lon
     m = re.search(r"#map=([\d.]+)/([-\d.]+)/([-\d.]+)", s)
     if m:
         try:
@@ -323,7 +323,7 @@ def parse_bbox(text):
         except Exception:
             pass
 
-    # Reine Zahlen, auch mit Semikolon oder Leerzeichen getrennt
+    # Plain numbers, also separated by semicolons or spaces
     nums = re.findall(r"-?\d+(?:[.,]\d+)?", s)
     if len(nums) == 4:
         try:
@@ -353,7 +353,7 @@ def _norm_bbox(south, west, north, east):
 
 
 def _bbox_from_view(zoom, lat, lon, pixel_w=1000, pixel_h=700):
-    """Naeherungsweise BBox des Kartenausschnitts um lat/lon."""
+    """Approximate BBox of the map view around lat/lon."""
     deg_per_px = 360.0 / (256.0 * (2.0 ** max(0.0, min(22.0, zoom))))
     dlon = deg_per_px * pixel_w / 2.0
     dlat = deg_per_px * pixel_h / 2.0 * math.cos(math.radians(lat))

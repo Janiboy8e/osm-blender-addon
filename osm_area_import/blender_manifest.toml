@@ -2,8 +2,8 @@ schema_version = "1.0.0"
 
 id = "osm_area_import"
 version = "1.1.0"
-name = "OSM Bereichsimport"
-tagline = "OSM-Bereich auf einer Karte wählen und als 3D-Szene importieren"
+name = "OSM Area Import"
+tagline = "Draw an OpenStreetMap area on a map and import it as a 3D scene"
 maintainer = "Janiboy8e"
 type = "add-on"
 
@@ -17,8 +17,8 @@ license = ["SPDX:GPL-3.0-or-later"]
 copyright = ["2026 Janiboy8e"]
 
 [permissions]
-network = "OpenStreetMap-Daten, Karte und Ortssuche laden"
-files = "Gerendertes Vorschaubild speichern"
+network = "Download OpenStreetMap data, map and place search"
+files = "Save the rendered preview image"
 
 [build]
 paths_exclude_pattern = ["__pycache__/", "*.pyc"]

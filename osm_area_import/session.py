@@ -1,4 +1,4 @@
-"""Verbindung zwischen Browser-Karte und Blender."""
+"""Connection between the browser map and Blender."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def _start_timer():
 
 
 def open_map(settings=None):
-    """Startet den lokalen Kartenserver und öffnet die Zeichenkarte."""
+    """Starts the local map server and opens the drawing map."""
     global _server, _deadline
 
     if settings is None:
@@ -53,7 +53,7 @@ def open_map(settings=None):
     if settings is None:
         return False
 
-    # Falls schon eine Karte offen ist: sauber neu starten.
+    # If a map is already open: restart cleanly.
     stop_map()
 
     try:
@@ -61,7 +61,7 @@ def open_map(settings=None):
         server = MapServer()
         server.start(page)
     except Exception as exc:  # noqa: BLE001
-        settings.status = "Fehler: Karten-Server konnte nicht starten: {}".format(exc)
+        settings.status = "Error: Map server could not start: {}".format(exc)
         return False
 
     _server = server
@@ -83,13 +83,13 @@ def open_map(settings=None):
             copied = False
         if copied:
             settings.status = (
-                "Die Karte konnte nicht automatisch geöffnet werden. "
-                "Der Link liegt in der Zwischenablage – bitte im Browser einfügen: " + url
+                "The map could not be opened automatically. "
+                "The link is on the clipboard – please paste it into your browser: " + url
             )
         else:
-            settings.status = "Karte konnte nicht automatisch geöffnet werden. Bitte diesen Link öffnen: " + url
+            settings.status = "Map could not be opened automatically. Please open this link: " + url
     else:
-        settings.status = "Karte geöffnet. Bitte im Browser einen Bereich einzeichnen."
+        settings.status = "Map opened. Please draw an area in the browser."
     _start_timer()
     return True
 
@@ -99,19 +99,19 @@ def _apply_area(points):
     if settings is None:
         return
     if len(points) < 3:
-        settings.status = "Fehler: Ungültige Fläche empfangen."
+        settings.status = "Error: Invalid area received."
         return
 
     south, west, north, east = bbox_of(points)
     bbox_text = "{:.6f}, {:.6f}, {:.6f}, {:.6f}".format(south, west, north, east)
 
-    # Reihenfolge wichtig: bbox_text setzt area_source auf "bbox".
+    # Order matters: bbox_text sets area_source to "bbox".
     settings.bbox_text = bbox_text
     settings.poly_json = json.dumps([[float(a), float(b)] for a, b in points])
     settings.area_source = "map"
     settings.area_info = format_area_info(points)
     settings.last_lat, settings.last_lon = bbox_center(points)
-    settings.status = "Bereich übernommen. Import startet ..."
+    settings.status = "Area received. Import starting ..."
 
     from . import importer
 
@@ -129,7 +129,7 @@ def _poll():
         server.stop()
         settings = _get_settings()
         if settings is not None:
-            settings.status = "Zeitüberschreitung: Die Karte war zu lange geöffnet."
+            settings.status = "Timeout: The map was open for too long."
         _redraw()
         return None
 
@@ -146,7 +146,7 @@ def _poll():
         stop_map()
         settings = _get_settings()
         if settings is not None:
-            settings.status = "Auswahl abgebrochen."
+            settings.status = "Selection cancelled."
         _redraw()
         return None
 

@@ -1,4 +1,4 @@
-"""Sidebar-Panel des OSM-Import-Addons."""
+"""Sidebar panel of the OSM import add-on."""
 
 from __future__ import annotations
 
@@ -24,23 +24,23 @@ class OSM_PT_main(bpy.types.Panel):
         layout = self.layout
         settings = context.scene.osm
 
-        # -- Bereich -------------------------------------------------------
+        # -- Area ----------------------------------------------------------
         box = layout.box()
-        box.label(text="1 · Bereich wählen", icon="WORLD")
+        box.label(text="1 · Select Area", icon="WORLD")
         col = box.column(align=True)
         col.scale_y = 1.2
-        col.operator("osm.draw_area", icon="GREASEPENCIL", text="Auf Karte zeichnen")
+        col.operator("osm.draw_area", icon="GREASEPENCIL", text="Draw on Map")
 
         col = box.column(align=True)
-        col.label(text="oder BBox / OSM-Link:")
+        col.label(text="or BBox / OSM link:")
         col.prop(settings, "bbox_text", text="")
-        col.operator("osm.apply_bbox", icon="CHECKMARK", text="BBox übernehmen")
+        col.operator("osm.apply_bbox", icon="CHECKMARK", text="Apply BBox")
         if settings.area_info:
             box.label(text=settings.area_info, icon="INFO")
 
-        # -- Inhalte -------------------------------------------------------
+        # -- Content -------------------------------------------------------
         box = layout.box()
-        box.label(text="2 · Inhalte", icon="MESH_CUBE")
+        box.label(text="2 · Content", icon="MESH_CUBE")
         col = box.column(align=True)
         col.prop(settings, "include_buildings")
         if settings.include_buildings:
@@ -56,9 +56,9 @@ class OSM_PT_main(bpy.types.Panel):
         col.prop(settings, "include_barriers")
         col.prop(settings, "include_furniture")
 
-        # -- Optionen ------------------------------------------------------
+        # -- Options ------------------------------------------------------
         box = layout.box()
-        box.label(text="3 · Optionen", icon="PREFERENCES")
+        box.label(text="3 · Options", icon="PREFERENCES")
         col = box.column(align=True)
         col.prop(settings, "guess_roofs")
         col.prop(settings, "use_textures")
@@ -70,30 +70,30 @@ class OSM_PT_main(bpy.types.Panel):
         layout.separator(factor=0.6)
         row = layout.row()
         row.scale_y = 1.55
-        row.operator("osm.import_area", icon="IMPORT", text="Bereich importieren")
+        row.operator("osm.import_area", icon="IMPORT", text="Import Area")
 
         row = layout.row()
-        row.operator("osm.clear_import", icon="TRASH", text="Import entfernen")
+        row.operator("osm.clear_import", icon="TRASH", text="Remove Import")
 
-        # -- Vorschau ------------------------------------------------------
+        # -- Preview ------------------------------------------------------
         box = layout.box()
-        box.label(text="Texturen ansehen", icon="MATERIAL")
+        box.label(text="View Textures", icon="MATERIAL")
         col = box.column(align=True)
-        col.operator("osm.setup_preview", icon="LIGHT_SUN", text="Licht & Kamera einrichten")
-        col.operator("osm.render_preview", icon="RENDER_STILL", text="Bild rendern (F12)")
-        box.label(text="Schnell: Z → Materialvorschau", icon="INFO")
+        col.operator("osm.setup_preview", icon="LIGHT_SUN", text="Set Up Light & Camera")
+        col.operator("osm.render_preview", icon="RENDER_STILL", text="Render Image (F12)")
+        box.label(text="Quick: Z → Material Preview", icon="INFO")
 
         if settings.status:
             icon = "INFO"
-            if settings.status.startswith("Fehler"):
+            if settings.status.startswith("Error"):
                 icon = "ERROR"
-            elif settings.status.startswith("Fertig"):
+            elif settings.status.startswith("Done"):
                 icon = "CHECKMARK"
             status_box = layout.box()
             _wrapped_labels(status_box, settings.status, width=40, max_lines=7, icon=icon)
 
         layout.separator(factor=0.5)
-        layout.label(text="Daten: © OpenStreetMap-Mitwirkende", icon="NONE")
+        layout.label(text="Data: © OpenStreetMap contributors", icon="NONE")
 
 
 CLASSES = (OSM_PT_main,)

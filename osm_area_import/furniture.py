@@ -1,7 +1,7 @@
-"""Stadtmoebel aus OSM-Punkten: Laternen, Baenke, Poller, Ampeln, Schilder ...
+"""Street furniture from OSM points: lamps, benches, bollards, traffic lights, signs ...
 
-Die Objekte werden zur naechsten Strasse ausgerichtet und auf Fahrbahn- bzw.
-Gehweghoehe gestellt.
+Objects are oriented towards the nearest road and placed at carriageway or
+sidewalk height.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ SHOP_AMENITIES = {
 
 
 def region_of(lat, lon):
-    """Grobe Region fuer den Stil der Stadtmoebel: "nyc", "us" oder "eu"."""
+    """Rough region for the street furniture style: "nyc", "us" or "eu"."""
     if 40.45 < lat < 40.95 and -74.3 < lon < -73.65:
         return "nyc"
     if 24.0 < lat < 50.0 and -125.0 < lon < -66.0:
@@ -31,7 +31,7 @@ def region_of(lat, lon):
 
 
 class RoadIndex:
-    """Raster aus Strassensegmenten fuer Abstands- und Richtungsabfragen."""
+    """Grid of road segments for distance and direction queries."""
 
     def __init__(self):
         self._grid = {}
@@ -47,7 +47,7 @@ class RoadIndex:
                     self._grid.setdefault((cx, cy), []).append(seg)
 
     def nearest(self, p, radius=1, min_half_width=0.0):
-        """(Abstand, Fusspunkt, Richtung, Segment) der naechsten Strasse oder None."""
+        """(distance, foot point, direction, segment) of the nearest road, or None."""
         cx, cy = int(math.floor(p[0] / _CELL)), int(math.floor(p[1] / _CELL))
         best = None
         for gx in range(cx - radius, cx + radius + 1):
@@ -73,7 +73,7 @@ class RoadIndex:
         return near[0] if near else 1e9
 
     def ground_z(self, p):
-        """Hoehe von Fahrbahn bzw. Gehweg an der Stelle p (sonst Boden)."""
+        """Height of carriageway or sidewalk at point p (ground otherwise)."""
         near = self.nearest(p, radius=0)
         if near is None:
             return 0.0
@@ -86,7 +86,7 @@ class RoadIndex:
 
 
 def collect(dataset, inside=None):
-    """Sammelt Eingaenge, Laden-Punkte und Stadtmoebel aus den Knoten."""
+    """Collects entrances, shop points and street furniture from the nodes."""
     entrances, shops, items = [], [], []
     for nid, tags in dataset.node_tags.items():
         if nid not in dataset.nodes:
@@ -162,12 +162,12 @@ def _kind(tags):
 
 
 # ---------------------------------------------------------------------------
-# Grundkoerper
+# Primitives
 # ---------------------------------------------------------------------------
 
 
 class _Local:
-    """Lokales System am Objekt: u entlang der Strasse, v zur Strasse hin."""
+    """Local frame at the object: u along the road, v towards the road."""
 
     def __init__(self, b, x, y, z, u):
         self.b, self.x, self.y, self.z = b, x, y, z
@@ -181,7 +181,7 @@ class _Local:
     def box(self, u0, u1, v0, v1, z0, z1, mat):
         b = self.b
         c = [b.add_vert(*self.p(du, dv, dz)) for dz in (z0, z1) for dv in (v0, v1) for du in (u0, u1)]
-        # c: 0..3 unten, 4..7 oben; Reihenfolge (u0v0, u1v0, u0v1, u1v1)
+        # c: 0..3 bottom, 4..7 top; order (u0v0, u1v0, u0v1, u1v1)
         n = 0
         cu, cv = (u0 + u1) * 0.5, (v0 + v1) * 0.5
         centre = Vector(self.p(cu, cv, (z0 + z1) * 0.5))
@@ -211,7 +211,7 @@ class _Local:
         return sides + 1
 
     def panel(self, du, dv, dz, outline, mat, facing):
-        """Ebene Flaeche senkrecht zu v (z. B. Schild); outline in (u, z)."""
+        """Flat panel perpendicular to v (e.g. a sign); outline in (u, z)."""
         idxs = [self.b.add_vert(*self.p(du + ou, dv, dz + oz)) for ou, oz in outline]
         n = (self.v[0] * facing, self.v[1] * facing, 0.0)
         return 1 if self.b.add_face(idxs, mat, orient=Vector(n)) else 0
@@ -229,7 +229,7 @@ def _poly(r, sides, rot=0.0):
 
 
 # ---------------------------------------------------------------------------
-# Einzelne Moebel (Ursprung am Boden; v zeigt zur Strasse)
+# Individual items (origin on the ground; v points to the road)
 # ---------------------------------------------------------------------------
 
 
@@ -248,7 +248,7 @@ def _lamp(L, m, tags, road_d, us=False):
                       ((-0.13, arm - 0.06), (0.13, arm - 0.06), (0.13, arm + 0.41), (-0.13, arm + 0.41))],
                      m("lamp_light"), orient=Vector((0, 0, -1)))
     else:
-        # Mastaufsatzleuchte (Laterne)
+        # Post-top luminaire (street lamp)
         L.cyl(0, 0, h, h + 0.5, 0.18, m("lamp_light"), sides=6, r_top=0.22, cap=False)
         L.cyl(0, 0, h + 0.5, h + 0.75, 0.26, m("metal_dark"), sides=6, r_top=0.03)
 
@@ -290,17 +290,17 @@ def _bike(L, m, tags):
 
 
 def _signals(L, m, road, us=False):
-    """Zwei Ampelmasten an den Fahrbahnraendern, Signalgeber entlang der Strasse."""
+    """Two signal poles at the carriageway edges, signal heads along the road."""
     _d, foot, dr, seg = road
     hw = seg[2] + 0.6
     z = seg[3] + (0.148 if seg[4] else 0.0)
     perp = (-dr[1], dr[0])
     for side in (-1, 1):
         x, y = foot[0] + perp[0] * hw * side, foot[1] + perp[1] * hw * side
-        S = _Local(L.b, x, y, z, (dr[1], -dr[0]))  # v == Strassenrichtung
+        S = _Local(L.b, x, y, z, (dr[1], -dr[0]))  # v == road direction
         if us:
-            # Mast mit Ausleger; Signalgeber haengt ueber der Fahrbahn
-            reach = side * min(hw - 0.5, 4.5)  # u == -perp: positiv zeigt zur Fahrbahnmitte
+            # Mast arm pole; signal head hangs over the carriageway
+            reach = side * min(hw - 0.5, 4.5)  # u == -perp: positive points to the road centre
             S.cyl(0, 0, -0.15, 6.4, 0.11, m("metal_dark"), sides=8, r_top=0.08)
             S.box(min(0, reach), max(0, reach), -0.05, 0.05, 6.0, 6.12, m("metal_dark"))
             ox, top = reach, 5.95
@@ -331,7 +331,7 @@ def _stop_pole(L, m):
 
 
 def _shelter(L, m):
-    # Rueckwand auf der strassenabgewandten Seite
+    # Back wall on the side facing away from the road
     L.box(-1.8, 1.8, -0.75, -0.72, 0.1, 2.3, m("glass"))
     for du in (-1.8, 1.8):
         L.box(du - 0.015, du + 0.015, -0.72, 0.2, 0.1, 2.3, m("glass"))
@@ -360,7 +360,7 @@ def _cabinet(L, m, tags):
 
 def _post_box(L, m, us=False):
     if us:
-        # USPS-Briefkasten: blau, auf vier Fuessen, gewoelbter Deckel
+        # USPS mailbox: blue, four legs, domed lid
         for du in (-0.24, 0.24):
             for dv in (-0.24, 0.24):
                 L.box(du - 0.03, du + 0.03, dv - 0.03, dv + 0.03, -0.05, 0.25, m("usps"))
@@ -404,7 +404,7 @@ def _fountain(L, m):
 
 
 def water_tank(L, matlib, seed):
-    """New Yorker Holz-Wassertank auf Stahlgeruest (L am Dachboden)."""
+    """New York wooden water tank on a steel frame (L at roof level)."""
     def m(kind):
         return matlib.furniture(kind)
     h = stable_hash(seed, "tankdim")
@@ -425,7 +425,7 @@ def water_tank(L, matlib, seed):
 
 
 def _subway(L, m):
-    """U-Bahn-Eingang: Treppenoeffnung mit Gelaender und gruenen Laternen."""
+    """Subway entrance: stair opening with railings and green lamps."""
     L.box(-1.6, 1.6, -0.85, 0.85, -0.02, 0.005, m("subway_hole"))
     for du0, du1, dv0, dv1 in ((-1.65, 1.65, -0.9, -0.84), (-1.65, 1.65, 0.84, 0.9), (-1.65, -1.59, -0.9, 0.9)):
         L.box(du0, du1, dv0, dv1, 0.0, 1.05, m("metal_dark"))
@@ -453,11 +453,11 @@ def _bike_rental(L, m, tags):
 
 
 def _crosswalk(builder, matlib, road, us):
-    """Zebrastreifen quer ueber die Fahrbahn (Balken parallel zur Fahrtrichtung)."""
+    """Zebra crossing across the carriageway (bars parallel to the driving direction)."""
     _d, foot, dr, seg = road
     hw, z = seg[2], seg[3] + 0.012
     perp = (-dr[1], dr[0])
-    depth = 3.0 if us else 4.0  # Breite des Uebergangs entlang der Strasse
+    depth = 3.0 if us else 4.0  # Crossing width along the road
     bar, gap = (0.6, 0.6) if us else (0.5, 0.5)
     mat = matlib.marking("white")
     s = -hw + 0.3
@@ -481,7 +481,7 @@ def build_furniture(builder, matlib, items, roads, stats, region="eu"):
         near = roads.nearest(p) if roads is not None else None
         road_d = near[0] if near else None
 
-        # Ausrichtung: zur Strasse hin, sonst per direction-Tag oder Zufall
+        # Orientation: towards the road, otherwise from the direction tag or random
         direction = parse_length(tags.get("direction"), None)
         if near is not None and near[0] > 0.05 and direction is None:
             vx, vy = near[1][0] - p[0], near[1][1] - p[1]
@@ -507,14 +507,14 @@ def build_furniture(builder, matlib, items, roads, stats, region="eu"):
         elif kind == "lamp":
             _lamp(L, m, tags, road_d, us)
         elif kind == "signals":
-            # Nur an Fahrbahnen ausrichten, nicht an Fuss- oder Radwegen
+            # Only align to carriageways, not footways or cycleways
             lane = roads.nearest(p, min_half_width=2.4) if roads is not None else None
             if lane is None or lane[0] > 15:
                 continue
             _signals(L, m, lane, us)
         elif kind in ("stop_sign", "give_way"):
             if near is not None and near[0] < near[3][2] + 0.5:
-                # Knoten liegt auf der Fahrbahn: Schild rechts an den Rand stellen
+                # Node lies on the carriageway: move the sign to the right edge
                 d_, foot, dr, seg = near
                 hw = seg[2] + 0.7
                 x, y = foot[0] + dr[1] * hw, foot[1] - dr[0] * hw

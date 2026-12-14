@@ -1,4 +1,4 @@
-"""Selbsttest ohne Internet: blender -b --factory-startup --python tests/selftest.py"""
+"""Offline self-test: blender -b --factory-startup --python tests/selftest.py"""
 import os
 import sys
 
@@ -9,15 +9,15 @@ from osm_area_import import builder, furniture, mapserver  # noqa: E402
 from osm_area_import.dataset import Dataset  # noqa: E402
 
 LAT0, LON0 = 52.5, 13.4
-DLAT, DLON = 1.0 / 111320.0, 1.0 / 67800.0  # ca. 1 m bei 52,5 Grad
+DLAT, DLON = 1.0 / 111320.0, 1.0 / 67800.0  # approx. 1 m at 52.5 degrees
 
 
 def ll(x, y):
     return (LAT0 + y * DLAT, LON0 + x * DLON)
 
 
-# Hilfsfunktionen
-# Karte ueber die Weltkopie hinaus verschoben: New York kommt als 286 statt -74 Grad
+# Helpers
+# Map panned past the world copy: New York arrives as 286 instead of -74 degrees
 assert abs(mapserver._clean_points([[40.75, 286.02], [40.75, 286.03], [40.76, 286.03]])[0][1] + 73.98) < 1e-9
 assert builder._free_intervals(0, 10, [(2, 3), (5, 6)]) == [(0, 2), (3, 5), (6, 10)]
 assert builder._free_intervals(0, 10, [(-1, 11)]) == []
@@ -30,11 +30,11 @@ assert builder.wall_u_length(7.4) == 6.0 and builder.wall_u_length(0.5) == 3.0
 
 idx = furniture.RoadIndex()
 idx.add([(-50, 0), (50, 0)], 3.0, 0.06, 2.6)
-assert abs(idx.ground_z((0, 1)) - 0.06) < 1e-6          # Fahrbahn
-assert abs(idx.ground_z((0, 4.5)) - 0.208) < 1e-6        # Gehweg
-assert idx.ground_z((0, 20)) == 0.0                      # abseits
+assert abs(idx.ground_z((0, 1)) - 0.06) < 1e-6          # carriageway
+assert abs(idx.ground_z((0, 4.5)) - 0.208) < 1e-6        # sidewalk
+assert idx.ground_z((0, 20)) == 0.0                      # off-road
 
-# Kleine Szene: Gebaeude mit Eingang und Laden, Strasse, Moebel
+# Small scene: building with entrance and shop, road, furniture
 nodes, tags = {}, {}
 corners = [(-10, 8), (10, 8), (10, 20), (-10, 20)]
 for i, c in enumerate(corners, 1):
@@ -65,13 +65,13 @@ opts = dict(buildings=True, windows=True, roads=True, trees=True, furniture=True
 stats = builder.build(ds, opts, col, None)
 
 names = {o.name for o in col.objects}
-assert {"OSM Gebaeude", "OSM Fassadendetails", "OSM Stadtmoebel", "OSM Baeume"} <= names, names
-assert stats["furniture"] == 6, stats       # Laterne, Bank, Ampel, Fahrradstaender, Poller, Zebrastreifen
-assert stats["windows"] > 20, stats         # inkl. Schaufenster im Erdgeschoss
+assert {"OSM Buildings", "OSM Facade Details", "OSM Street Furniture", "OSM Trees"} <= names, names
+assert stats["furniture"] == 6, stats       # lamp, bench, traffic light, bike rack, bollard, zebra crossing
+assert stats["windows"] > 20, stats         # incl. ground-floor shop windows
 mats = {m.name for o in col.objects for m in o.data.materials}
-assert any(m.startswith("OSM Tuer") for m in mats), mats
-assert "OSM Schaufenster" in mats, mats
-assert any(m.startswith("OSM Vorhangfassade") for m in mats), mats   # Glasturm: Fenster im Shader
-assert "OSM Fensterraster" in bpy.data.materials[next(m for m in mats if m.startswith("OSM Vorhangfassade"))].node_tree.nodes
-assert "OSM Fensterbank" in mats   # Bruestung auf dem Flachdach
+assert any(m.startswith("OSM Door") for m in mats), mats
+assert "OSM Shop Window" in mats, mats
+assert any(m.startswith("OSM Curtain Wall") for m in mats), mats   # glass tower: windows in the shader
+assert "OSM Window Grid" in bpy.data.materials[next(m for m in mats if m.startswith("OSM Curtain Wall"))].node_tree.nodes
+assert "OSM Window Sill" in mats   # parapet on the flat roof
 print("SELFTEST OK", stats)

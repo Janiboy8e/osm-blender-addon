@@ -1,4 +1,4 @@
-"""Lokale, metrische Projektion fuer einen OSM-Ausschnitt."""
+"""Local metric projection for an OSM extent."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ from .geo import M_PER_DEG_LAT, M_PER_DEG_LON
 
 
 class Projection:
-    """Equirektangulare Projektion um einen Referenzpunkt.
+    """Equirectangular projection around a reference point.
 
-    Kleinere Bereiche (bis wenige Kilometer) sind damit auf Zentimeter genau.
-    x zeigt nach Osten, y nach Norden, z nach oben (1 Blender-Einheit = 1 m).
+    Accurate to centimetres for smaller areas (up to a few kilometres).
+    x points east, y north, z up (1 Blender unit = 1 m).
     """
 
     def __init__(self, lon0, lat0):

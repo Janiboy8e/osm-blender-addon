@@ -1,180 +1,176 @@
-# OSM Bereichsimport für Blender
+# OSM Area Import for Blender
 
-Zeichne in einer OpenStreetMap-Karte einen Bereich ein und importiere ihn als
-detaillierte 3D-Szene nach Blender – im Maßstab 1:1 (1 Blender-Einheit = 1 Meter).
+Draw an area on an OpenStreetMap map and import it into Blender as a detailed
+3D scene – at 1:1 scale (1 Blender unit = 1 metre).
 
-![Vorschau](docs/vorschau.png)
+![Preview](docs/vorschau.png)
 
-![Nahaufnahme](docs/vorschau-nah.png)
+![Close-up](docs/vorschau-nah.png)
 
 ## Installation
 
-**Blender 4.2 und neuer (Extension):** ZIP aus den
-[Releases](https://github.com/Janiboy8e/osm-blender-addon/releases) herunterladen
-und per Drag & Drop in Blender ziehen, oder **Einstellungen → Add-ons →
-Von Datenträger installieren…**. Unter **Einstellungen → System → Netzwerk**
-muss **Online-Zugriff erlauben** aktiv sein.
+**Blender 4.2 and newer (extension):** download the ZIP from the
+[Releases](https://github.com/Janiboy8e/osm-blender-addon/releases) page and
+drag it into Blender, or use **Preferences → Add-ons → Install from Disk…**.
+**Allow Online Access** must be enabled under **Preferences → System → Network**.
 
-**Blender 3.6 – 4.1 (klassisches Add-on):**
+**Blender 3.6 – 4.1 (legacy add-on):**
 
-1. ZIP-Datei `osm_area_import.zip` herunterladen bzw. bereitstellen.
-2. In Blender: **Bearbeiten → Einstellungen → Add-ons**.
-3. Oben rechts auf **Installieren…** klicken und die ZIP-Datei auswählen.
-4. Das Add-on **„OSM Bereichsimport“** in der Liste aktivieren (Häkchen setzen).
-5. Im 3D-Viewport die Taste **N** drücken; rechts in der Sidebar erscheint der
-   Reiter **OSM**.
+1. Download `osm_area_import.zip`.
+2. In Blender: **Edit → Preferences → Add-ons**.
+3. Click **Install…** at the top right and select the ZIP file.
+4. Enable **“OSM Area Import”** in the list.
+5. Press **N** in the 3D Viewport; the **OSM** tab appears in the sidebar.
 
-Getestet mit Blender 5.1, ausgelegt für Blender 3.6 und neuer.
+Tested with Blender 5.1, designed for Blender 3.6 and newer.
 
-## Bedienung
+## Usage
 
-### 1. Bereich wählen
+### 1. Select an area
 
-**Auf Karte zeichnen** öffnet eine lokale Karte im Browser:
+**Draw on Map** opens a local map in your browser:
 
-- **Rechteck**: mit gedrückter linker Maustaste aufziehen.
-- **Polygon**: Eckpunkte anklicken, mit Doppelklick oder „Polygon fertig“ schließen.
-- **Suche**: Ort oder Adresse eingeben – die Karte springt dorthin.
-- **📍**: eigenes Standortzentrum verwenden (Browser fragt nach Erlaubnis).
-- Oben rechts lässt sich zwischen **Karte** und **Satellit** wechseln.
-- **In Blender importieren** überträgt die Fläche; der Import startet automatisch.
+- **Rectangle**: hold the left mouse button and drag.
+- **Polygon**: click the corners, close with a double-click or “Finish polygon”.
+- **Search**: enter a place or address – the map jumps there.
+- **📍**: centre on your own location (the browser asks for permission).
+- Switch between **Map** and **Satellite** at the bottom right.
+- **Import into Blender** sends the area; the import starts automatically.
 
-Alternativ kann im Blender-Panel eine BBox oder ein OSM-Link eingetragen und mit
-**BBox übernehmen** bestätigt werden, z. B.:
+Alternatively, enter a BBox or an OSM link in the Blender panel and confirm
+with **Apply BBox**, e.g.:
 
 ```
-52.5190, 13.4060, 52.5210, 13.4100     (Süd, West, Nord, Ost)
+52.5190, 13.4060, 52.5210, 13.4100     (south, west, north, east)
 https://www.openstreetmap.org/#map=17/52.5195/13.4075
 ```
 
-### 2. Inhalte auswählen
+### 2. Choose content
 
-| Option | Inhalt |
+| Option | Content |
 | --- | --- |
-| Gebäude | Wände, Dächer, Fassaden- und Dachfarben |
-| Fassadendetails | Fenster mit Rahmen, Sprossen und Fensterbank, Haustüren mit Stufe, Schaufenster mit Ladenschild, Sockel, Gurt- und Traufgesims |
-| Straßen & Wege | Straßenbänder mit passender Breite und Material |
-| Bahnen | Gleise als Bänder |
-| Wasser | Seen, Flüsse, Kanäle |
-| Landnutzung | Parks, Wiesen, Wohngebiete, Plätze, Parkplätze … |
-| Bäume | Kronen und Stämme |
-| Mauern & Hecken | Zäune, Mauern, Hecken |
-| Stadtmöbel | Laternen, Ampeln, Bänke, Mülleimer, Poller, Fahrradbügel, Hydranten, Schaltkästen, Briefkästen, Haltestellen und Wartehallen, Stopp- und Vorfahrtsschilder, Kanaldeckel, Litfaßsäulen, Picknicktische, Container |
+| Buildings | Walls, roofs, facade and roof colours |
+| Facade Details | Windows with frames, muntins and sills, front doors with a step, shop windows with signs, plinths, string courses and eaves cornices |
+| Roads & Paths | Road ribbons with matching width and material |
+| Railways | Tracks as ribbons |
+| Water | Lakes, rivers, canals |
+| Land Use | Parks, meadows, residential areas, squares, car parks … |
+| Trees | Crowns and trunks |
+| Walls & Hedges | Fences, walls, hedges |
+| Street Furniture | Street lamps, traffic lights, benches, waste bins, bollards, bike racks, fire hydrants, street cabinets, post boxes, bus stops and shelters, stop and give-way signs, manholes, advertising columns, picnic tables, containers |
 
-### 3. Optionen
+### 3. Options
 
-- **Dachformen schätzen**: leitet aus Gebäudetyp und Grundriss ein Satteldach ab,
-  wenn `roof:shape` fehlt.
-- **Texturen**: PBR-Oberflächen für Fassaden (Putz, Ziegel, Stein,
-  Holz), Dächer (Dachziegel, Bitumen, Metall), Straßen (Asphalt, Pflaster, Kies),
-  Gras, Sand, Wasser, Baumrinde und Laub. Liegen Foto-Texturen im Ordner
-  `textures/` des Add-ons, werden diese verwendet, sonst prozedurale Muster.
-- **Grundfläche**: graue Bodenplatte unter der Szene.
-- **Vorherigen Import ersetzen**: entfernt die Collection „OSM Import“ vorher.
-- **Gebäude als Einzelobjekte**: jedes Gebäude wird ein eigenes Objekt
-  (langsamer, aber gut zum Weiterbearbeiten).
+- **Estimate Roof Shapes**: derives a gabled roof from building type and
+  footprint when `roof:shape` is missing.
+- **Textures**: PBR surfaces for facades (plaster, brick, stone, wood), roofs
+  (tiles, bitumen, metal), roads (asphalt, paving, gravel), grass, sand, water,
+  bark and foliage. Photo textures in the add-on's `textures/` folder are used
+  when present, procedural patterns otherwise.
+- **Ground Plane**: grey base plate below the scene.
+- **Replace Previous Import**: removes the “OSM Import” collection first.
+- **Buildings as Separate Objects**: every building becomes its own object
+  (slower, but good for further editing).
 
 ### 4. Import
 
-**Bereich importieren** lädt die Daten und baut die Szene. Alles landet in der
-Collection **OSM Import**; Objekte heißen z. B. „OSM Gebäude“, „OSM Straßen“,
-„OSM Wasserflaechen“, „OSM Baeume“, „OSM Fassadendetails“, „OSM Stadtmoebel“.
+**Import Area** downloads the data and builds the scene. Everything goes into
+the **OSM Import** collection; objects are named e.g. “OSM Buildings”,
+“OSM Roads”, “OSM Water Areas”, “OSM Trees”, “OSM Facade Details”,
+“OSM Street Furniture”.
 
-**Import entfernen** löscht die komplette Collection wieder.
+**Remove Import** deletes the whole collection again.
 
-### 5. Texturen ansehen und rendern
+### 5. View textures and render
 
-Texturen sind sofort sichtbar, ohne etwas einzurichten:
+Textures are visible right away, with no setup:
 
-- **Schnell:** Im 3D-Viewport **Z** drücken und **Materialvorschau** wählen
-  (Kugelsymbol). Damit werden alle Oberflächen texturiert angezeigt.
-- **Ein Klick:** Im Panel unter **Texturen ansehen** auf
-  **Licht & Kamera einrichten** klicken. Das Add-on legt Sonne, Himmel und eine
-  Kamera passend um den Import, schaltet die Ansicht auf Materialvorschau und
-  stellt EEVEE mit 64 Samples ein. Der Himmel ist physikalisch berechnet und
-  passt zum Sonnenstand; ein leichter Dunst („OSM Dunst“) sorgt für
-  Luftperspektive zwischen den Hochhäusern.
-- **Bild rendern:** Auf **Bild rendern (F12)** klicken. Das Bild wird neben der
-  .blend-Datei als `OSM Vorschau.png` gespeichert (bzw. im temporären Ordner,
-  wenn die Szene noch nicht gespeichert ist). Alternativ F12 drücken und im
-  Renderfenster mit **Alt+S** speichern.
-- **Mehr Qualität:** Für ein finales Bild den Renderer auf **Cycles** stellen
-  (Eigenschaften → Render → Engine) und z. B. 128–512 Samples verwenden.
+- **Quick:** press **Z** in the 3D Viewport and choose **Material Preview**
+  (sphere icon). All surfaces are shown textured.
+- **One click:** under **View Textures** in the panel, click
+  **Set Up Light & Camera**. The add-on places a sun, sky and camera around
+  the import, switches the view to Material Preview and sets EEVEE to 64
+  samples. The sky is physically based and matches the sun position; a light
+  haze (“OSM Haze”) adds aerial perspective between high-rises.
+- **Render an image:** click **Render Image (F12)**. The image is saved next
+  to the .blend file as `OSM Preview.png` (or in the temp folder if the scene
+  is not saved yet). Alternatively press F12 and save with **Alt+S** in the
+  render window.
+- **More quality:** for a final image switch the renderer to **Cycles**
+  (Properties → Render → Engine) and use e.g. 128–512 samples.
 
-## Was aus OSM übernommen wird
+## What is taken from OSM
 
-- Gebäudehöhen aus `height`, `building:levels`, `min_height` und `roof:height`
-- Dachformen aus `roof:shape` (flat, gabled, hipped, pyramidal, skillion,
-  half-hipped, gambrel, mansard, dome, onion) inkl. Heuristik
-- Gebäudeteile (`building:part`) für Staffelgeschosse, Türme und Dachaufbauten
-- Fassaden- und Dachfarben aus `building:colour` / `roof:colour`
-- Straßenbreiten aus `width`, `lanes` bzw. Straßentyp
-- Brücken und Tunnel (`bridge`, `tunnel`, `layer`) als Höhenversatz
-- Landnutzung, Wasser, Bäume, Barrieren
-- Hauseingänge aus `entrance` (Haupteingang breiter); ohne getaggten Eingang
-  bekommt die Straßenseite eine Tür
-- Schaufenster im Erdgeschoss, wenn im Gebäude ein `shop` oder Lokal liegt
-  oder das Gebäude `retail`/`commercial` ist
-- Stadtmöbel aus OSM-Punkten, zur nächsten Straße ausgerichtet und auf
-  Fahrbahn- bzw. Gehweghöhe gestellt (`height`, `capacity`, `backrest`,
-  `shelter`, `fire_hydrant:type`, `direction` werden ausgewertet)
-- Bäume: Nadelbäume (`leaf_type`, `genus`) als gestufte Kegel, Laubbäume mit
-  unregelmäßiger, mehrteiliger Krone
-- Hochhäuser: Fenster werden ab ca. 24 m Wandhöhe und für `building:part` direkt im
-  Material erzeugt (keine Polygone). Glas- und Metallfassaden
-  (`building:material`) sowie ungetaggte Türme über 120 m werden zur
-  Vorhangfassade mit Pfosten, Brüstungsbändern und leicht unterschiedlich
-  spiegelnden Scheiben; `building:colour` tönt das Glas. Ziegel-, Stein- und
-  Putzfassaden bekommen Lochfenster mit wechselnder Innenansicht.
-- Flachdächer: Brüstung, Technikaufbauten, auf hohen Häusern ein
-  Aufzugsaufbau; in New York zusätzlich die typischen Holz-Wassertanks
-- Regionaler Stil (automatisch nach Lage): in den USA Standhydranten, blaue
-  USPS-Briefkästen, hohe Laternen, Ampeln am Ausleger über der Fahrbahn,
-  U-Bahn-Eingänge (`railway=subway_entrance`) mit Geländer und grünen
-  Laternen, Leihrad-Stationen, Fahnenmasten
-- Zebrastreifen an markierten Übergängen (`highway=crossing`)
-- Prozedurale Texturen auf allen Oberflächen (Box-UVs in Metern, damit nichts
-  verzerrt); Fassaden- und Dachfarben aus OSM werden mit dem Muster kombiniert
+- Building heights from `height`, `building:levels`, `min_height` and `roof:height`
+- Roof shapes from `roof:shape` (flat, gabled, hipped, pyramidal, skillion,
+  half-hipped, gambrel, mansard, dome, onion) incl. heuristics
+- Building parts (`building:part`) for setbacks, towers and roof structures
+- Facade and roof colours from `building:colour` / `roof:colour`
+- Road widths from `width`, `lanes` or the road type
+- Bridges and tunnels (`bridge`, `tunnel`, `layer`) as height offsets
+- Land use, water, trees, barriers
+- Entrances from `entrance` (main entrance wider); without a tagged entrance
+  the street side gets a door
+- Ground-floor shop windows when a `shop` or venue lies in the building or the
+  building is `retail`/`commercial`
+- Street furniture from OSM points, aligned to the nearest road and placed at
+  carriageway or sidewalk height (`height`, `capacity`, `backrest`,
+  `shelter`, `fire_hydrant:type`, `direction` are evaluated)
+- Trees: conifers (`leaf_type`, `genus`) as stacked cones, deciduous trees
+  with an irregular, multi-part crown
+- High-rises: from about 24 m wall height and for `building:part`, windows are
+  generated in the material (no polygons). Glass and metal facades
+  (`building:material`) and untagged towers above 120 m become curtain walls
+  with mullions, spandrel bands and slightly varying reflective panes;
+  `building:colour` tints the glass. Brick, stone and plaster facades get
+  punched windows with varying interiors.
+- Flat roofs: parapet, rooftop equipment, an elevator housing on tall
+  buildings; in New York also the typical wooden water tanks
+- Regional style (automatic by location): in the USA standpipe hydrants, blue
+  USPS mailboxes, tall street lamps, mast-arm traffic lights over the road,
+  subway entrances (`railway=subway_entrance`) with railings and green lamps,
+  bike-share stations, flagpoles
+- Zebra crossings at marked crossings (`highway=crossing`)
+- Textures on all surfaces (box UVs in metres, so nothing is distorted);
+  facade and roof colours from OSM are combined with the pattern
 
-Nicht enthalten: Geländehöhen (die Szene ist eben), Balkone und Erker (stehen
-kaum in OSM). Stadtmöbel erscheinen nur dort, wo sie in OSM eingetragen sind. Der Berliner Fernsehturm wird z. B. als Zylinder mit der korrekten
-Höhe dargestellt.
+Not included: terrain elevation (the scene is flat), balconies and bay windows
+(rarely in OSM). Street furniture only appears where it is mapped in OSM. The
+Berlin TV tower, for example, is shown as a cylinder with the correct height.
 
-## Grenzen und Hinweise
+## Limits and notes
 
-- Maximale Fläche: **20 km²**. Für sehr große Bereiche lieber mehrere Teilflächen
-  importieren.
-- Die Daten kommen von der offiziellen OpenStreetMap-API; bei großen Flächen
-  zusätzlich von öffentlichen Overpass-Servern. Bei Überlastung einfach erneut
-  versuchen oder einen kleineren Bereich wählen.
-- Für Karte, Suche und Daten wird eine Internetverbindung benötigt.
-- Der lokale Kartenserver lauscht nur auf `127.0.0.1`; die Windows-Firewall fragt
-  beim ersten Start eventuell nach einer Freigabe (nur lokales Netz nötig).
-- OSM ist ein Gemeinschaftsprojekt: Vollständigkeit und Genauigkeit hängen von
-  den eingetragenen Daten ab.
+- Maximum area: **20 km²**. For very large regions, import several smaller
+  areas instead.
+- Data comes from the official OpenStreetMap API; for large areas also from
+  public Overpass servers. If they are overloaded, simply try again or choose
+  a smaller area.
+- Map, search and data need an internet connection.
+- The local map server only listens on `127.0.0.1`; Windows Firewall may ask
+  for permission on first start (local network only).
+- OSM is a community project: completeness and accuracy depend on the mapped
+  data.
 
-## Datenlizenz
-
-Kartendaten: © OpenStreetMap-Mitwirkende, verfügbar unter der
-[Open Database License (ODbL)](https://www.openstreetmap.org/copyright).
-Satellitenbilder: © Esri. Bitte bei Veröffentlichungen die Attribution angeben.
-
-## Paket bauen
+## Building the package
 
 ```
 blender --command extension build --source-dir osm_area_import --output-filepath osm_area_import.zip
 blender --command extension validate osm_area_import.zip
 ```
 
-## Selbsttest
+## Self-test
 
-Ohne Internet, prüft Fassaden, Türen, Schaufenster und Stadtmöbel:
+Runs offline and checks facades, doors, shop windows and street furniture:
 
 ```
 blender -b --factory-startup --python tests/selftest.py
 ```
 
-## Lizenz
+## License
 
-Code: [GNU GPL v3 oder später](LICENSE) (wie von Blender für Add-ons verlangt).
-Texturen in `osm_area_import/textures/`: [Poly Haven](https://polyhaven.com), CC0.
+Code: [GNU GPL v3 or later](LICENSE) (as required by Blender for add-ons).
+Textures in `osm_area_import/textures/`: [Poly Haven](https://polyhaven.com), CC0.
+
+Map data: © OpenStreetMap contributors, available under the
+[Open Database License (ODbL)](https://www.openstreetmap.org/copyright).
+Satellite imagery: © Esri. Please include the attribution when publishing.

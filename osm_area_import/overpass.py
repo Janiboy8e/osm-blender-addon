@@ -1,4 +1,4 @@
-"""Overpass-API-Anfragen fuer den OSM-Import."""
+"""Overpass API requests for the OSM import."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
-# Mehrere oeffentliche Instanzen; bei Ueberlastung wird die naechste probiert.
+# Several public instances; the next one is tried when one is overloaded.
 ENDPOINTS = [
     "https://overpass-api.de/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
@@ -21,8 +21,8 @@ USER_AGENT = "BlenderOSMImport/1.0 (Blender Add-on; area import)"
 TIMEOUT = 120
 OSM_API_URL = "https://api.openstreetmap.org/api/0.6/map"
 OSM_API_MAX_BBOX_DEG2 = 0.25
-# Bis zu dieser Flaeche ist die offizielle OSM-API in der Regel deutlich
-# schneller und zuverlaessiger als ein oeffentlicher Overpass-Server.
+# Up to this area the official OSM API is usually much faster and
+# more reliable than a public Overpass server.
 OSM_API_PREFERRED_M2 = 2_500_000.0
 
 
@@ -37,7 +37,7 @@ def _simplify_points(points, max_points):
     pts = list(points)
     if len(pts) <= max_points:
         return pts
-    # gleichmaessig ausduennen, Startpunkt bleibt erhalten
+    # thin out evenly, keep the start point
     step = len(pts) / float(max_points)
     out = [pts[int(i * step)] for i in range(max_points)]
     return out
@@ -52,15 +52,15 @@ def _area_filter(points, bbox):
 
 
 def build_query(points, bbox=None):
-    """Erzeugt die Overpass-QL-Abfrage fuer alle benoetigten Objektgruppen."""
+    """Builds the Overpass QL query for all required object groups."""
     if bbox is None:
         from .geo import bbox_of
 
         bbox = bbox_of(points)
     f = _area_filter(points, bbox)
 
-    # Hinweis: out body + Rekursion liefert auch die Geometrie der
-    # Multipolygon-Mitglieder (out skel).
+    # Note: out body + recursion also returns the geometry of
+    # multipolygon members (out skel).
     parts = [
         '[out:json][timeout:180][maxsize:1073741824];',
         "(",
@@ -104,14 +104,14 @@ def build_query(points, bbox=None):
 
 
 def fetch(query, timeout=TIMEOUT, progress=None):
-    """Fuehrt die Abfrage aus und liefert das geparste JSON.
+    """Runs the query and returns the parsed JSON.
 
-    Bei Fehlern wird die naechste Overpass-Instanz versucht.
+    On errors the next Overpass instance is tried.
     """
     errors = []
     for idx, endpoint in enumerate(ENDPOINTS):
         if progress:
-            progress("Lade OSM-Daten ({}/{}) ...".format(idx + 1, len(ENDPOINTS)))
+            progress("Loading OSM data ({}/{}) ...".format(idx + 1, len(ENDPOINTS)))
         try:
             req = urllib.request.Request(
                 endpoint,
@@ -128,9 +128,9 @@ def fetch(query, timeout=TIMEOUT, progress=None):
                 payload = json.loads(raw.decode("utf-8"))
             except Exception:
                 snippet = _plain_error(raw.decode("utf-8", "replace"))
-                raise RuntimeError("Overpass-Fehler: " + (snippet or "ungueltige Antwort"))
+                raise RuntimeError("Overpass error: " + (snippet or "invalid response"))
             if not isinstance(payload, dict) or "elements" not in payload:
-                raise RuntimeError("Overpass-Antwort enthaelt keine Elemente.")
+                raise RuntimeError("Overpass response contains no elements.")
             remark = payload.get("remark")
             if remark and "runtime error" in str(remark).lower():
                 raise RuntimeError("Overpass: " + str(remark))
@@ -139,13 +139,13 @@ def fetch(query, timeout=TIMEOUT, progress=None):
             errors.append("{}: {}".format(endpoint, _short_error(exc)))
             continue
     raise RuntimeError(
-        "Overpass-API nicht erreichbar. Bitte spaeter erneut versuchen.\n"
+        "Overpass API unreachable. Please try again later.\n"
         + "\n".join(errors)
     )
 
 
 def parse_payload(payload):
-    """Wandelt die Overpass-Antwort in einfache Python-Strukturen um."""
+    """Converts the Overpass response into plain Python structures."""
     nodes = {}
     node_tags = {}
     ways = {}
@@ -195,7 +195,7 @@ def parse_payload(payload):
 
 
 def fetch_osm_api(bbox, timeout=TIMEOUT):
-    """Laedt alle Objekte eines BBox-Ausschnitts von der offiziellen OSM-API."""
+    """Downloads all objects in a BBox from the official OSM API."""
     south, west, north, east = bbox
     url = "{}?bbox={:.7f},{:.7f},{:.7f},{:.7f}".format(
         OSM_API_URL, west, south, east, north
@@ -216,22 +216,22 @@ def fetch_osm_api(bbox, timeout=TIMEOUT):
             pass
         text = _plain_error(body.decode("utf-8", "replace"))
         if exc.code == 400:
-            detail = text or "Bereich zu groß oder zu viele Objekte."
-            raise RuntimeError("OSM-API: " + detail)
-        raise RuntimeError("OSM-API: HTTP {} {}".format(exc.code, text[:160]))
+            detail = text or "Area too large or too many objects."
+            raise RuntimeError("OSM API: " + detail)
+        raise RuntimeError("OSM API: HTTP {} {}".format(exc.code, text[:160]))
     except Exception as exc:  # noqa: BLE001
-        raise RuntimeError("OSM-API nicht erreichbar: " + _short_error(exc))
+        raise RuntimeError("OSM API unreachable: " + _short_error(exc))
 
     if not raw.lstrip().startswith(b"<"):
-        raise RuntimeError("OSM-API lieferte eine unerwartete Antwort.")
+        raise RuntimeError("OSM API returned an unexpected response.")
     try:
         return parse_osm_xml(raw)
     except Exception as exc:  # noqa: BLE001
-        raise RuntimeError("OSM-API-XML konnte nicht gelesen werden: " + str(exc))
+        raise RuntimeError("Could not read OSM API XML: " + str(exc))
 
 
 def parse_osm_xml(raw):
-    """Wandelt OSM-API-XML in das gleiche Payload-Format wie Overpass um."""
+    """Converts OSM API XML into the same payload format as Overpass."""
     root = ET.fromstring(raw)
     elements = []
     for child in root:
@@ -304,11 +304,11 @@ def parse_osm_xml(raw):
 
 
 def fetch_area(points, bbox, progress=None):
-    """Laedt die Daten fuer eine Flaeche - bevorzugt ueber die OSM-API.
+    """Downloads the data for an area - preferably via the OSM API.
 
-    Die OSM-API ist fuer normale Ausschnitte schnell und stabil, kennt aber
-    keine Polygonfilter und hat ein Objektlimit. Deshalb wird bei groesseren
-    Flaechen zuerst Overpass versucht, mit OSM-API als Rueckfall.
+    The OSM API is fast and stable for normal extents, but has no polygon
+    filter and an object limit. For larger areas Overpass is therefore
+    tried first, with the OSM API as a fallback.
     """
     from .geo import polygon_area_m2
 
@@ -326,10 +326,10 @@ def fetch_area(points, bbox, progress=None):
     for source in order:
         if source == "api":
             if not api_allowed:
-                errors.append("OSM-API: BBox zu groß (max. 0,25 Grad²).")
+                errors.append("OSM API: BBox too large (max. 0.25 deg²).")
                 continue
             if progress:
-                progress("Lade OSM-Daten (OpenStreetMap-API) ...")
+                progress("Loading OSM data (OpenStreetMap API) ...")
             try:
                 return fetch_osm_api(bbox)
             except Exception as exc:  # noqa: BLE001
@@ -337,7 +337,7 @@ def fetch_area(points, bbox, progress=None):
                 continue
 
         if progress:
-            progress("Lade OSM-Daten (Overpass) ...")
+            progress("Loading OSM data (Overpass) ...")
         try:
             query = build_query(points, bbox)
             return fetch(query, progress=progress)
@@ -346,8 +346,8 @@ def fetch_area(points, bbox, progress=None):
             continue
 
     raise RuntimeError(
-        "OSM-Daten konnten nicht geladen werden. Bitte später erneut versuchen "
-        "oder einen kleineren Bereich wählen.\n" + "\n".join(errors[-4:])
+        "Could not load OSM data. Please try again later "
+        "or choose a smaller area.\n" + "\n".join(errors[-4:])
     )
 
 
@@ -365,6 +365,6 @@ def _short_error(exc):
     if isinstance(exc, urllib.error.HTTPError):
         return "HTTP {}".format(exc.code)
     if isinstance(exc, urllib.error.URLError):
-        return "Netzwerkfehler: {}".format(exc.reason)
+        return "Network error: {}".format(exc.reason)
     text = str(exc).strip().replace("\n", " ")
     return text[:160] if text else exc.__class__.__name__

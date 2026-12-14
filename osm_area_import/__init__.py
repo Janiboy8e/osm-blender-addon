@@ -1,10 +1,10 @@
 bl_info = {
-    "name": "OSM Bereichsimport",
+    "name": "OSM Area Import",
     "author": "Janiboy8e",
     "version": (1, 1, 0),
     "blender": (3, 6, 0),
     "location": "3D Viewport > Sidebar (N) > OSM",
-    "description": "OpenStreetMap-Bereich auf einer Karte einzeichnen und detailliert als 3D-Szene importieren",
+    "description": "Draw an OpenStreetMap area on a map and import it as a detailed 3D scene",
     "category": "Import-Export",
 }
 
