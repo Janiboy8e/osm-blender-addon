@@ -9,6 +9,16 @@ import bpy
 from . import importer, preview, session
 from .geo import bbox_center, bbox_to_polygon, format_area_info, parse_bbox
 
+OFFLINE_MSG = "Online-Zugriff ist deaktiviert (Einstellungen > System > Netzwerk > Online-Zugriff erlauben)."
+
+
+def _online(op):
+    # Blender < 4.2 kennt online_access nicht
+    if getattr(bpy.app, "online_access", True):
+        return True
+    op.report({"ERROR"}, OFFLINE_MSG)
+    return False
+
 
 class OSM_OT_draw_area(bpy.types.Operator):
     bl_idname = "osm.draw_area"
@@ -19,6 +29,8 @@ class OSM_OT_draw_area(bpy.types.Operator):
     def execute(self, context):
         if bpy.app.background:
             self.report({"ERROR"}, "Die Kartenauswahl ist im Hintergrundmodus nicht verfügbar.")
+            return {"CANCELLED"}
+        if not _online(self):
             return {"CANCELLED"}
         settings = context.scene.osm
         if session.open_map(settings):
@@ -59,6 +71,8 @@ class OSM_OT_import_area(bpy.types.Operator):
     bl_options = {"REGISTER"}
 
     def execute(self, context):
+        if not _online(self):
+            return {"CANCELLED"}
         if importer.start_import(context):
             return {"FINISHED"}
         self.report({"ERROR"}, context.scene.osm.status)

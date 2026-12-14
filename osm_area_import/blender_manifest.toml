@@ -1,0 +1,24 @@
+schema_version = "1.0.0"
+
+id = "osm_area_import"
+version = "1.1.0"
+name = "OSM Bereichsimport"
+tagline = "OSM-Bereich auf einer Karte wählen und als 3D-Szene importieren"
+maintainer = "Janiboy8e"
+type = "add-on"
+
+website = "https://github.com/Janiboy8e/osm-blender-addon"
+
+tags = ["Import-Export", "Scene"]
+
+blender_version_min = "4.2.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2026 Janiboy8e"]
+
+[permissions]
+network = "OpenStreetMap-Daten, Karte und Ortssuche laden"
+files = "Gerendertes Vorschaubild speichern"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "*.pyc"]

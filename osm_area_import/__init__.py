@@ -1,6 +1,6 @@
 bl_info = {
     "name": "OSM Bereichsimport",
-    "author": "OpenCode",
+    "author": "Janiboy8e",
     "version": (1, 1, 0),
     "blender": (3, 6, 0),
     "location": "3D Viewport > Sidebar (N) > OSM",

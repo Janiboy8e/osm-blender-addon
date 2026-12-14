@@ -9,6 +9,14 @@ detaillierte 3D-Szene nach Blender – im Maßstab 1:1 (1 Blender-Einheit = 1 Me
 
 ## Installation
 
+**Blender 4.2 und neuer (Extension):** ZIP aus den
+[Releases](https://github.com/Janiboy8e/osm-blender-addon/releases) herunterladen
+und per Drag & Drop in Blender ziehen, oder **Einstellungen → Add-ons →
+Von Datenträger installieren…**. Unter **Einstellungen → System → Netzwerk**
+muss **Online-Zugriff erlauben** aktiv sein.
+
+**Blender 3.6 – 4.1 (klassisches Add-on):**
+
 1. ZIP-Datei `osm_area_import.zip` herunterladen bzw. bereitstellen.
 2. In Blender: **Bearbeiten → Einstellungen → Add-ons**.
 3. Oben rechts auf **Installieren…** klicken und die ZIP-Datei auswählen.
@@ -151,6 +159,13 @@ Kartendaten: © OpenStreetMap-Mitwirkende, verfügbar unter der
 [Open Database License (ODbL)](https://www.openstreetmap.org/copyright).
 Satellitenbilder: © Esri. Bitte bei Veröffentlichungen die Attribution angeben.
 
+## Paket bauen
+
+```
+blender --command extension build --source-dir osm_area_import --output-filepath osm_area_import.zip
+blender --command extension validate osm_area_import.zip
+```
+
 ## Selbsttest
 
 Ohne Internet, prüft Fassaden, Türen, Schaufenster und Stadtmöbel:
@@ -158,3 +173,8 @@ Ohne Internet, prüft Fassaden, Türen, Schaufenster und Stadtmöbel:
 ```
 blender -b --factory-startup --python tests/selftest.py
 ```
+
+## Lizenz
+
+Code: [GNU GPL v3 oder später](LICENSE) (wie von Blender für Add-ons verlangt).
+Texturen in `osm_area_import/textures/`: [Poly Haven](https://polyhaven.com), CC0.
