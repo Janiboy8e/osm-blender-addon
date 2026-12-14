@@ -1,5 +1,6 @@
 # OSM Area Import for Blender
 
+## Version 1.1.0 [UPDATE SOON]
 Draw an area on an OpenStreetMap map and import it into Blender as a detailed
 3D scene – at 1:1 scale (1 Blender unit = 1 metre).
 
