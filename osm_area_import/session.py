@@ -150,6 +150,14 @@ def _poll():
         _redraw()
         return None
 
+    if action == "error":
+        stop_map()
+        settings = _get_settings()
+        if settings is not None:
+            settings.status = "Error: The map server stopped unexpectedly. Please open the map again."
+        _redraw()
+        return None
+
     if action == "area":
         points = message.get("points") or []
         try:

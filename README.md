@@ -170,7 +170,9 @@ blender -b --factory-startup --python tests/selftest.py
 ## License
 
 Code: [GNU GPL v3 or later](LICENSE) (as required by Blender for add-ons).
-Textures in `osm_area_import/textures/`: [Poly Haven](https://polyhaven.com), CC0.
+Textures in `osm_area_import/textures/`: from [Poly Haven](https://polyhaven.com), CC0 (public domain).
+The exact source asset and author of every texture are listed in
+[`osm_area_import/textures/LICENSE.md`](osm_area_import/textures/LICENSE.md).
 
 Map data: © OpenStreetMap contributors, available under the
 [Open Database License (ODbL)](https://www.openstreetmap.org/copyright).

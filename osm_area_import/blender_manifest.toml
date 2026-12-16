@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "osm_area_import"
-version = "1.1.0"
+version = "1.1.1"
 name = "OSM Area Import"
 tagline = "Draw an OpenStreetMap area on a map and import it as a 3D scene"
 maintainer = "Janiboy8e"

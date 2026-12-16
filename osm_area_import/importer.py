@@ -1,15 +1,17 @@
-"""Import flow: download from Overpass in the background, then build geometry."""
+"""Import flow: download OSM data in a separate process, then build geometry."""
 
 from __future__ import annotations
 
 import json
-import threading
+import os
+import shutil
+import tempfile
 import time
 import traceback
 
 import bpy
 
-from . import builder, overpass
+from . import builder, overpass, subproc
 from .dataset import Dataset
 from .geo import (
     bbox_center,
@@ -82,6 +84,9 @@ def get_area_points(settings):
 
 
 class ImportJob:
+    """One import. The download runs in a child process (download_worker.py);
+    Blender polls its result file from a timer."""
+
     def __init__(self, points, bbox, options, scene_name, area_info):
         self.points = points
         self.bbox = bbox
@@ -93,21 +98,54 @@ class ImportJob:
         self.done = False
         self.started = time.time()
         self.phase = "Loading OSM data ..."
-        self.thread = threading.Thread(target=self._download, name="OSM-Download", daemon=True)
+        self.proc = None
+        self.job_dir = None
 
     def start(self):
-        self.thread.start()
+        self.job_dir = tempfile.mkdtemp(prefix="osm_import_")
+        subproc.write_json_atomic(
+            os.path.join(self.job_dir, "job.json"),
+            {"points": [list(p) for p in self.points], "bbox": list(self.bbox)},
+        )
+        self.proc = subproc.spawn("download_worker.py", [self.job_dir])
 
-    def _progress(self, text):
-        self.phase = text
-
-    def _download(self):
+    def update(self):
+        """Reads progress/result of the child process. Returns True when done."""
+        if self.done:
+            return True
         try:
-            self.payload = overpass.fetch_area(self.points, self.bbox, progress=self._progress)
+            prog = subproc.read_json(os.path.join(self.job_dir, "progress.json"))
+            if prog and prog.get("phase"):
+                self.phase = prog["phase"]
+        except Exception:
+            pass
+
+        finished = self.proc.poll() is not None
+        result = None
+        try:
+            result = subproc.read_json(os.path.join(self.job_dir, "result.json"))
         except Exception as exc:  # noqa: BLE001
-            self.error = str(exc) or exc.__class__.__name__
-        finally:
+            if finished:
+                self.error = "Could not read downloaded data: " + str(exc)
+        if result is not None:
+            if result.get("error"):
+                self.error = result["error"]
+            else:
+                self.payload = result.get("payload")
+        elif finished and self.error is None:
+            self.error = "Download process ended unexpectedly (exit code {}).".format(
+                self.proc.returncode
+            )
+        if result is not None or finished:
             self.done = True
+            self.cleanup()
+        return self.done
+
+    def cleanup(self):
+        subproc.stop_process(self.proc)
+        if self.job_dir:
+            shutil.rmtree(self.job_dir, ignore_errors=True)
+            self.job_dir = None
 
 
 def _collect_options(settings):
@@ -184,7 +222,14 @@ def start_import(context=None, points=None):
             _job = None
         return True
 
-    job.start()
+    try:
+        job.start()
+    except Exception as exc:  # noqa: BLE001
+        _job = None
+        job.cleanup()
+        settings.status = "Error: Could not start download: " + str(exc)
+        _redraw()
+        return False
     if not bpy.app.timers.is_registered(_tick):
         bpy.app.timers.register(_tick, first_interval=0.25)
     settings.status = "Loading OSM data ... (0 s)"
@@ -198,7 +243,14 @@ def _tick():
     if job is None:
         return None
 
-    if not job.done:
+    try:
+        finished = job.update()
+    except Exception as exc:  # noqa: BLE001
+        job.error = str(exc) or exc.__class__.__name__
+        job.cleanup()
+        finished = True
+
+    if not finished:
         settings = _settings_from_job(job)
         if settings is not None:
             settings.status = "{} ({} s)".format(job.phase, int(time.time() - job.started))
@@ -318,7 +370,10 @@ def _build(job):
 
 def shutdown():
     global _job
+    job = _job
     _job = None
+    if job is not None:
+        job.cleanup()
     try:
         if bpy.app.timers.is_registered(_tick):
             bpy.app.timers.unregister(_tick)

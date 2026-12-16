@@ -1,21 +1,37 @@
 """Small local HTTP server for the drawing map.
 
-The server only listens on 127.0.0.1, serves the map and receives the
-drawn area via POST.
+The server runs in its own process (Blender add-ons must not use threads):
+
+    python -I mapserver.py <session dir>
+
+It only listens on 127.0.0.1, serves <session dir>/page.html and writes the
+drawn area (or a cancel) to <session dir>/message.json. Blender starts it
+with MapServer.start() and polls that file from a timer. The process ends
+by itself when Blender stops refreshing <session dir>/heartbeat, so it
+never outlives Blender. This module does not import bpy.
 """
 
 from __future__ import annotations
 
 import json
-import queue
-import threading
+import os
+import sys
+import time
 import urllib.parse
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
+if __package__:
+    from . import subproc
+else:  # started as a script in the child process
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import subproc  # noqa: E402
 
-class _MapHTTPServer(ThreadingHTTPServer):
-    daemon_threads = True
-    allow_reuse_address = True
+PAGE_FILE = "page.html"
+PORT_FILE = "port.json"
+MESSAGE_FILE = "message.json"
+HEARTBEAT_FILE = "heartbeat"
+HEARTBEAT_TIMEOUT_S = 15.0
+MAX_LIFETIME_S = 1900.0
 
 
 def _clean_points(raw):
@@ -50,7 +66,8 @@ def _clean_points(raw):
 
 
 class _Handler(BaseHTTPRequestHandler):
-    protocol_version = "HTTP/1.1"
+    protocol_version = "HTTP/1.0"
+    timeout = 3  # seconds; an idle connection must not block the server
     server_version = "OSMBlenderMap/1.0"
 
     def log_message(self, fmt, *args):
@@ -101,48 +118,104 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(400, {"ok": False, "error": "Invalid JSON"})
             return
 
-        q = getattr(self.server, "osm_queue", None)
         if path == "/area":
-            points = _clean_points(data.get("points"))
+            points = _clean_points(data.get("points") if isinstance(data, dict) else None)
             if points is None:
                 self._json(400, {"ok": False, "error": "Invalid area"})
                 return
-            if q is not None:
-                q.put({"action": "area", "points": [[p[0], p[1]] for p in points]})
+            self.server.post_message({"action": "area", "points": [[p[0], p[1]] for p in points]})
             self._json(200, {"ok": True, "count": len(points)})
         elif path == "/cancel":
-            if q is not None:
-                q.put({"action": "cancel"})
+            self.server.post_message({"action": "cancel"})
             self._json(200, {"ok": True})
         else:
             self._json(404, {"ok": False, "error": "Not found"})
 
 
+class _MapHTTPServer(HTTPServer):
+    allow_reuse_address = True
+
+    def __init__(self, session_dir):
+        super().__init__(("127.0.0.1", 0), _Handler)
+        self.session_dir = session_dir
+        with open(os.path.join(session_dir, PAGE_FILE), "rb") as fh:
+            self.page_html = fh.read()
+        self.finished = False
+
+    def post_message(self, message):
+        subproc.write_json_atomic(os.path.join(self.session_dir, MESSAGE_FILE), message)
+        self.finished = True
+
+
+def _blender_alive(session_dir):
+    try:
+        age = time.time() - os.path.getmtime(os.path.join(session_dir, HEARTBEAT_FILE))
+    except OSError:
+        return False
+    return age < HEARTBEAT_TIMEOUT_S
+
+
+def serve(session_dir):
+    """Child process: serves requests until done or Blender is gone."""
+    httpd = _MapHTTPServer(session_dir)
+    httpd.timeout = 0.5
+    subproc.write_json_atomic(
+        os.path.join(session_dir, PORT_FILE), {"port": int(httpd.server_address[1])}
+    )
+    started = time.time()
+    try:
+        while not httpd.finished:
+            httpd.handle_request()
+            if time.time() - started > MAX_LIFETIME_S or not _blender_alive(session_dir):
+                break
+    finally:
+        httpd.server_close()
+
+
 class MapServer:
+    """Blender side: starts the server process and reads its messages."""
+
     def __init__(self):
-        self.queue = queue.Queue()
-        self.httpd = None
-        self.thread = None
+        self.proc = None
+        self.session_dir = None
         self.port = None
 
     @property
     def running(self):
-        return self.httpd is not None
+        return self.proc is not None
 
-    def start(self, page_html):
-        if self.httpd is not None:
+    def _heartbeat(self):
+        path = os.path.join(self.session_dir, HEARTBEAT_FILE)
+        try:
+            with open(path, "a"):
+                pass
+            os.utime(path, None)
+        except OSError:
+            pass
+
+    def start(self, page_html, startup_timeout=10.0):
+        if self.proc is not None:
             return
-        self.httpd = _MapHTTPServer(("127.0.0.1", 0), _Handler)
-        self.httpd.page_html = page_html.encode("utf-8")
-        self.httpd.osm_queue = self.queue
-        self.port = int(self.httpd.server_address[1])
-        self.thread = threading.Thread(
-            target=self.httpd.serve_forever,
-            kwargs={"poll_interval": 0.2},
-            name="OSM-MapServer",
-            daemon=True,
-        )
-        self.thread.start()
+        import tempfile
+
+        self.session_dir = tempfile.mkdtemp(prefix="osm_map_")
+        with open(os.path.join(self.session_dir, PAGE_FILE), "wb") as fh:
+            fh.write(page_html.encode("utf-8"))
+        self._heartbeat()
+        self.proc = subproc.spawn("mapserver.py", [self.session_dir])
+
+        # Wait until the server reports its port (normally well under a second).
+        deadline = time.time() + startup_timeout
+        while time.time() < deadline:
+            info = subproc.read_json(os.path.join(self.session_dir, PORT_FILE))
+            if info and info.get("port"):
+                self.port = int(info["port"])
+                return
+            if self.proc.poll() is not None:
+                break
+            time.sleep(0.05)
+        self.stop()
+        raise RuntimeError("map server process did not start")
 
     def url(self, lat, lon, zoom):
         return "http://127.0.0.1:{}/?lat={:.6f}&lon={:.6f}&z={}".format(
@@ -150,27 +223,37 @@ class MapServer:
         )
 
     def poll(self):
-        try:
-            return self.queue.get_nowait()
-        except queue.Empty:
+        """Returns the next message from the map, or None. Call regularly."""
+        if self.proc is None:
             return None
+        self._heartbeat()
+        exited = self.proc.poll() is not None
+        path = os.path.join(self.session_dir, MESSAGE_FILE)
+        try:
+            message = subproc.read_json(path)
+        except Exception:
+            message = None
+        if message is not None:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+            return message
+        if exited:
+            return {"action": "error"}
+        return None
 
     def stop(self):
-        httpd = self.httpd
-        thread = self.thread
-        self.httpd = None
-        self.thread = None
-        if httpd is not None:
-            try:
-                httpd.shutdown()
-            except Exception:
-                pass
-            try:
-                httpd.server_close()
-            except Exception:
-                pass
-        if thread is not None and thread.is_alive():
-            try:
-                thread.join(timeout=1.0)
-            except Exception:
-                pass
+        proc = self.proc
+        session_dir = self.session_dir
+        self.proc = None
+        self.session_dir = None
+        subproc.stop_process(proc)
+        if session_dir:
+            import shutil
+
+            shutil.rmtree(session_dir, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    serve(sys.argv[1])
